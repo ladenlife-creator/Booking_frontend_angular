@@ -1,0 +1,78 @@
+app-schedule {
+    .mat-mdc-button-toggle-group {
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    .mat-mdc-button-toggle {
+        border: none !important;
+        
+        &.mat-button-toggle-checked {
+            background-color: rgba(59, 130, 246, 0.1);
+            color: rgb(59, 130, 246);
+        }
+    }
+
+    .schedule-grid {
+        display: grid;
+        grid-template-columns: 80px repeat(7, 1fr);
+        gap: 0;
+    }
+
+    .time-slot {
+        position: relative;
+        height: 80px;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        
+        &:hover {
+            background-color: rgba(59, 130, 246, 0.02);
+        }
+    }
+
+    .schedule-event {
+        transition: all 0.2s ease-in-out;
+        
+        &:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            z-index: 10;
+        }
+    }
+
+    .day-header {
+        transition: all 0.2s ease-in-out;
+        
+        &.today {
+            animation: pulse 2s ease-in-out infinite;
+        }
+    }
+
+    @keyframes pulse {
+        0%, 100% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0.8;
+        }
+    }
+
+    // Scrollbar styling
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0.05);
+        border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: rgba(59, 130, 246, 0.3);
+        border-radius: 4px;
+        
+        &:hover {
+            background: rgba(59, 130, 246, 0.5);
+        }
+    }
+}

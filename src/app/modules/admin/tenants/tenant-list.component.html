@@ -1,0 +1,235 @@
+<div class="flex flex-col w-full">
+  <!-- Header -->
+  <div class="flex items-center justify-between p-6 border-b">
+    <div>
+      <h2 class="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">
+        Tenants
+      </h2>
+      <p class="text-gray-600 dark:text-gray-400">Manage all tenants in the system</p>
+    </div>
+    <button
+      mat-flat-button
+      color="primary"
+      [routerLink]="['/admin/tenants/create']"
+    >
+      <mat-icon>add</mat-icon>
+      <span class="ml-2">New Tenant</span>
+    </button>
+  </div>
+
+  <!-- Content -->
+  <div class="flex flex-col flex-auto p-6">
+    <!-- Filters -->
+    <div class="flex items-center gap-4 mb-6">
+      <mat-form-field class="flex-auto">
+        <mat-label>Search</mat-label>
+        <input
+          matInput
+          (keyup)="applyFilter($event)"
+          placeholder="Search tenants..."
+        />
+        <mat-icon matPrefix>search</mat-icon>
+      </mat-form-field>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loading" class="flex items-center justify-center py-12">
+      <mat-spinner diameter="40"></mat-spinner>
+      <span class="ml-4 text-gray-600 dark:text-gray-400">Loading tenants...</span>
+    </div>
+
+    <!-- Table -->
+    <div *ngIf="!loading" class="mat-elevation-z2 rounded overflow-hidden">
+      <table mat-table [dataSource]="dataSource" matSort>
+        <!-- Name Column -->
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+            Name
+          </th>
+          <td mat-cell *matCellDef="let tenant">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-full flex items-center justify-center font-semibold">
+                {{ getInitials(tenant) }}
+              </div>
+              <div>
+                <div class="font-medium">{{ tenant.name || 'N/A' }}</div>
+                <div *ngIf="tenant.description" class="text-sm text-gray-500 truncate max-w-xs" [matTooltip]="tenant.description">
+                  {{ tenant.description }}
+                </div>
+              </div>
+            </div>
+          </td>
+        </ng-container>
+
+        <!-- Domain Column -->
+        <ng-container matColumnDef="domain">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+            Domain
+          </th>
+          <td mat-cell *matCellDef="let tenant">
+            <div class="text-sm">
+              <span class="font-mono">{{ tenant.domain || '-' }}</span>
+              <div *ngIf="tenant.website" class="text-xs text-gray-500">
+                <a [href]="tenant.website" target="_blank" class="text-blue-600 hover:underline">
+                  {{ tenant.website }}
+                </a>
+              </div>
+            </div>
+          </td>
+        </ng-container>
+
+        <!-- Business Type Column -->
+        <ng-container matColumnDef="business_type">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+            Business Type
+          </th>
+          <td mat-cell *matCellDef="let tenant">
+            <mat-chip [color]="getBusinessTypeColor(tenant.business_type)">
+              {{ tenant.business_type | titlecase }}
+            </mat-chip>
+          </td>
+        </ng-container>
+
+        <!-- Owner Column -->
+        <ng-container matColumnDef="owner">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+            Owner
+          </th>
+          <td mat-cell *matCellDef="let tenant">
+            <div *ngIf="tenant.owner" class="text-sm">
+              <div class="font-medium">{{ tenant.owner.name || 'N/A' }}</div>
+              <div *ngIf="tenant.owner.email" class="text-xs text-gray-500">
+                {{ tenant.owner.email }}
+              </div>
+            </div>
+            <div *ngIf="!tenant.owner && tenant.owner_id" class="text-xs text-gray-400">
+              Owner ID: {{ tenant.owner_id }}
+            </div>
+            <span *ngIf="!tenant.owner && !tenant.owner_id" class="text-sm text-gray-400">
+              -
+            </span>
+          </td>
+        </ng-container>
+
+        <!-- Email Column -->
+        <ng-container matColumnDef="email">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+            Email
+          </th>
+          <td mat-cell *matCellDef="let tenant">
+            {{ tenant.email || '-' }}
+          </td>
+        </ng-container>
+
+        <!-- Phone Column -->
+        <ng-container matColumnDef="phone">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+            Phone
+          </th>
+          <td mat-cell *matCellDef="let tenant">
+            {{ tenant.phone || '-' }}
+          </td>
+        </ng-container>
+
+        <!-- Status Column -->
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+            Status
+          </th>
+          <td mat-cell *matCellDef="let tenant">
+            <mat-chip [color]="getStatusColor(tenant.is_active)">
+              {{ tenant.is_active ? 'Active' : 'Inactive' }}
+            </mat-chip>
+          </td>
+        </ng-container>
+
+        <!-- Subscription Column -->
+        <ng-container matColumnDef="subscription">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+            Subscription
+          </th>
+          <td mat-cell *matCellDef="let tenant">
+            <div class="flex flex-col gap-1">
+              <mat-chip *ngIf="tenant.trial_ends_at" color="accent" class="text-xs">
+                Trial
+              </mat-chip>
+              <mat-chip *ngIf="tenant.subscription_ends_at" color="primary" class="text-xs">
+                Subscribed
+              </mat-chip>
+              <span *ngIf="!tenant.trial_ends_at && !tenant.subscription_ends_at" class="text-xs text-gray-400">
+                -
+              </span>
+            </div>
+          </td>
+        </ng-container>
+
+        <!-- Actions Column -->
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>Actions</th>
+          <td mat-cell *matCellDef="let tenant" (click)="$event.stopPropagation()">
+            <button
+              mat-icon-button
+              [matMenuTriggerFor]="menu"
+              matTooltip="Actions"
+            >
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #menu="matMenu">
+              <button
+                mat-menu-item
+                [routerLink]="['/admin/tenants', tenant.id]"
+              >
+                <mat-icon>visibility</mat-icon>
+                <span>View</span>
+              </button>
+              <button
+                mat-menu-item
+                [routerLink]="['/admin/tenants', tenant.id, 'edit']"
+              >
+                <mat-icon>edit</mat-icon>
+                <span>Edit</span>
+              </button>
+              <mat-divider></mat-divider>
+              <button
+                mat-menu-item
+                (click)="deleteTenant(tenant.id)"
+                class="text-red-600"
+              >
+                <mat-icon>delete</mat-icon>
+                <span>Delete</span>
+              </button>
+            </mat-menu>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: displayedColumns"
+          [routerLink]="['/admin/tenants', row.id]"
+          style="cursor: pointer;"
+        ></tr>
+      </table>
+
+      <mat-paginator
+        [pageSizeOptions]="[10, 25, 50, 100]"
+        showFirstLastButtons
+      ></mat-paginator>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loading && dataSource.data.length === 0" class="text-center py-12">
+      <mat-icon class="text-6xl text-gray-300 mb-4">domain</mat-icon>
+      <h3 class="text-lg font-medium text-gray-900 dark:text-gray-200 mb-2">No tenants found</h3>
+      <p class="text-gray-500 dark:text-gray-400 mb-4">Start by creating your first tenant</p>
+      <button 
+        mat-raised-button 
+        color="primary" 
+        [routerLink]="['/admin/tenants/create']">
+        <mat-icon>add</mat-icon>
+        New Tenant
+      </button>
+    </div>
+  </div>
+</div>
+

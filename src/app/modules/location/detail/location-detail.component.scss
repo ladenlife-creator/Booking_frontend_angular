@@ -1,0 +1,50 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+}
+
+mat-card {
+    border-radius: 12px;
+    transition: all 0.3s ease;
+}
+
+mat-card:hover {
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+}
+
+mat-chip {
+    font-weight: 600;
+    padding: 8px 16px;
+}
+
+table {
+    width: 100%;
+}
+
+google-map {
+    display: block;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+google-map ::ng-deep {
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
+    transform: translateZ(0);
+    will-change: transform;
+    backface-visibility: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+::ng-deep .success-snackbar {
+    background-color: #10b981 !important;
+    color: white !important;
+}
+
+::ng-deep .error-snackbar {
+    background-color: #ef4444 !important;
+    color: white !important;
+}
+

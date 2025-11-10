@@ -1,0 +1,60 @@
+// User List Component Styles
+.user-list-container {
+    .mat-mdc-table {
+        .mat-mdc-header-row {
+            background-color: #f8fafc;
+        }
+        
+        .mat-mdc-row {
+            &:hover {
+                background-color: #f8fafc;
+            }
+        }
+    }
+    
+    .mat-mdc-chip {
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+    
+    .mat-mdc-paginator {
+        border-top: 1px solid #e5e7eb;
+    }
+}
+
+// Status chips
+.status-active {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+.status-inactive {
+    background-color: #fef2f2;
+    color: #dc2626;
+}
+
+// Role chips
+.role-super-admin {
+    background-color: #fef2f2;
+    color: #dc2626;
+}
+
+.role-customer {
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+.role-staff {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+.role-manager {
+    background-color: #fef3c7;
+    color: #d97706;
+}
+
+.role-admin {
+    background-color: #e9d5ff;
+    color: #7c3aed;
+}

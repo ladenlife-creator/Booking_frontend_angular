@@ -1,0 +1,286 @@
+<div class="flex flex-col w-full min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:to-gray-800 p-6">
+    <!-- Header -->
+    <div class="mb-6 animate-fade-in">
+        <h2 class="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">
+            Create Service
+        </h2>
+        <p class="text-gray-600 dark:text-gray-400">Fill in the details below to create a new service</p>
+    </div>
+
+    <!-- Form Card -->
+    <div class="flex-1">
+        <mat-card class="shadow-xl animate-slide-up">
+            <form (ngSubmit)="onSubmit()" class="p-6 space-y-6">
+                <!-- Loading Indicator -->
+                <div *ngIf="loadingData" class="flex items-center justify-center p-8">
+                    <mat-spinner diameter="40"></mat-spinner>
+                    <span class="ml-4 text-gray-600 dark:text-gray-400">Loading data...</span>
+                </div>
+
+                <div *ngIf="!loadingData">
+                    <!-- First Row: Category, Name -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Category -->
+                        <mat-form-field appearance="outline" class="w-full">
+                            <mat-label>Category*</mat-label>
+                            <mat-select [(ngModel)]="form.service_category_id" name="service_category_id" required>
+                                <mat-option *ngFor="let category of categories" [value]="category.id">
+                                    {{ category.name }}
+                                </mat-option>
+                            </mat-select>
+                            <mat-icon matPrefix>category</mat-icon>
+                            <mat-hint *ngIf="categories.length === 0" class="text-orange-600">
+                                No categories found. Please create a category first.
+                            </mat-hint>
+                        </mat-form-field>
+
+                        <!-- Name -->
+                        <mat-form-field appearance="outline" class="w-full">
+                            <mat-label>Service Name*</mat-label>
+                            <input
+                                matInput
+                                [(ngModel)]="form.name"
+                                name="name"
+                                required
+                                placeholder="e.g., Haircut, Massage"
+                            />
+                            <mat-icon matPrefix>label</mat-icon>
+                        </mat-form-field>
+                    </div>
+
+                    <!-- Description -->
+                    <mat-form-field appearance="outline" class="w-full">
+                        <mat-label>Description</mat-label>
+                        <textarea
+                            matInput
+                            [(ngModel)]="form.description"
+                            name="description"
+                            rows="3"
+                            placeholder="Describe the service..."
+                        ></textarea>
+                        <mat-icon matPrefix>description</mat-icon>
+                    </mat-form-field>
+
+                    <!-- Second Row: Duration, Price, Deposit -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Duration -->
+                        <mat-form-field appearance="outline" class="w-full">
+                            <mat-label>Duration (minutes)*</mat-label>
+                            <input
+                                matInput
+                                [(ngModel)]="form.duration"
+                                name="duration"
+                                type="number"
+                                required
+                                min="5"
+                                max="1440"
+                                placeholder="60"
+                            />
+                            <mat-icon matPrefix>timer</mat-icon>
+                            <mat-hint>{{ formatDuration(form.duration) }}</mat-hint>
+                        </mat-form-field>
+
+                        <!-- Price -->
+                        <mat-form-field appearance="outline" class="w-full">
+                            <mat-label>Price*</mat-label>
+                            <input
+                                matInput
+                                [(ngModel)]="form.price"
+                                name="price"
+                                type="number"
+                                required
+                                step="0.01"
+                                min="0"
+                                placeholder="0.00"
+                            />
+                            <mat-icon matPrefix>attach_money</mat-icon>
+                        </mat-form-field>
+
+                        <!-- Deposit Amount -->
+                        <mat-form-field appearance="outline" class="w-full">
+                            <mat-label>Deposit Amount</mat-label>
+                            <input
+                                matInput
+                                [(ngModel)]="form.deposit_amount"
+                                name="deposit_amount"
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                placeholder="0.00"
+                            />
+                            <mat-icon matPrefix>account_balance_wallet</mat-icon>
+                        </mat-form-field>
+                    </div>
+
+                    <!-- Third Row: Buffer Times -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Buffer Time Before -->
+                        <mat-form-field appearance="outline" class="w-full">
+                            <mat-label>Buffer Time Before (minutes)</mat-label>
+                            <input
+                                matInput
+                                [(ngModel)]="form.buffer_time_before"
+                                name="buffer_time_before"
+                                type="number"
+                                min="0"
+                                max="120"
+                                placeholder="0"
+                            />
+                            <mat-icon matPrefix>schedule</mat-icon>
+                            <mat-hint>Time needed before service starts</mat-hint>
+                        </mat-form-field>
+
+                        <!-- Buffer Time After -->
+                        <mat-form-field appearance="outline" class="w-full">
+                            <mat-label>Buffer Time After (minutes)</mat-label>
+                            <input
+                                matInput
+                                [(ngModel)]="form.buffer_time_after"
+                                name="buffer_time_after"
+                                type="number"
+                                min="0"
+                                max="120"
+                                placeholder="0"
+                            />
+                            <mat-icon matPrefix>schedule</mat-icon>
+                            <mat-hint>Time needed after service ends</mat-hint>
+                        </mat-form-field>
+                    </div>
+
+                    <!-- Fourth Row: Staff and Locations -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Staff -->
+                        <mat-form-field appearance="outline" class="w-full">
+                            <mat-label>Staff Members</mat-label>
+                            <mat-select
+                                [(ngModel)]="form.staff_ids"
+                                name="staff_ids"
+                                multiple
+                            >
+                                <mat-option *ngFor="let staff of staffMembers" [value]="staff.id">
+                                    {{ getStaffDisplayName(staff) }}
+                                </mat-option>
+                            </mat-select>
+                            <mat-icon matPrefix>people</mat-icon>
+                            <mat-hint *ngIf="staffMembers.length === 0" class="text-orange-600">
+                                No staff members available.
+                            </mat-hint>
+                        </mat-form-field>
+
+                        <!-- Locations -->
+                        <mat-form-field appearance="outline" class="w-full">
+                            <mat-label>Locations</mat-label>
+                            <mat-select
+                                [(ngModel)]="form.location_ids"
+                                name="location_ids"
+                                multiple
+                            >
+                                <mat-option *ngFor="let location of locations" [value]="location.id">
+                                    {{ getLocationDisplayName(location) }}
+                                </mat-option>
+                            </mat-select>
+                            <mat-icon matPrefix>place</mat-icon>
+                            <mat-hint *ngIf="locations.length === 0" class="text-orange-600">
+                                No locations available.
+                            </mat-hint>
+                        </mat-form-field>
+                    </div>
+
+                    <!-- Selected Staff and Locations Chips -->
+                    <div *ngIf="form.staff_ids.length > 0 || form.location_ids.length > 0" class="flex flex-col gap-4">
+                        <div *ngIf="form.staff_ids.length > 0">
+                            <label class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Selected Staff:
+                            </label>
+                            <div class="flex flex-wrap gap-2">
+                                <mat-chip *ngFor="let staffId of form.staff_ids">
+                                    {{ getStaffName(staffId) }}
+                                </mat-chip>
+                            </div>
+                        </div>
+                        <div *ngIf="form.location_ids.length > 0">
+                            <label class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Selected Locations:
+                            </label>
+                            <div class="flex flex-wrap gap-2">
+                                <mat-chip *ngFor="let locationId of form.location_ids">
+                                    {{ getLocationName(locationId) }}
+                                </mat-chip>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sort Order -->
+                    <mat-form-field appearance="outline" class="w-full">
+                        <mat-label>Sort Order</mat-label>
+                        <input
+                            matInput
+                            [(ngModel)]="form.sort_order"
+                            name="sort_order"
+                            type="number"
+                            min="0"
+                            max="999"
+                            placeholder="0"
+                        />
+                        <mat-icon matPrefix>sort</mat-icon>
+                        <mat-hint>Lower numbers appear first in lists</mat-hint>
+                    </mat-form-field>
+
+                    <!-- Checkboxes -->
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
+                        <mat-checkbox
+                            [(ngModel)]="form.requires_consultation"
+                            name="requires_consultation"
+                            color="primary"
+                        >
+                            <span class="ml-2">Requires Consultation</span>
+                        </mat-checkbox>
+
+                        <mat-checkbox
+                            [(ngModel)]="form.is_active"
+                            name="is_active"
+                            color="primary"
+                        >
+                            <span class="ml-2">Active</span>
+                        </mat-checkbox>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex flex-col sm:flex-row gap-4 pt-4">
+                        <button
+                            type="button"
+                            mat-stroked-button
+                            routerLink="/services"
+                            class="flex-1"
+                        >
+                            <mat-icon>cancel</mat-icon>
+                            <span class="ml-2">Cancel</span>
+                        </button>
+
+                        <button
+                            type="submit"
+                            mat-flat-button
+                            color="primary"
+                            [disabled]="loading || !isFormValid()"
+                            class="flex-1 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 hover:from-blue-700 hover:via-purple-700 hover:to-pink-700 transition-all shadow-lg hover:shadow-xl"
+                        >
+                            <span *ngIf="loading" class="inline-flex items-center">
+                                <mat-spinner
+                                    diameter="16"
+                                    mode="indeterminate"
+                                    class="inline-block mr-2"
+                                ></mat-spinner>
+                                <span>Saving...</span>
+                            </span>
+                            <span *ngIf="!loading" class="inline-flex items-center">
+                                <mat-icon>save</mat-icon>
+                                <span class="ml-2">Create Service</span>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </mat-card>
+    </div>
+</div>
+

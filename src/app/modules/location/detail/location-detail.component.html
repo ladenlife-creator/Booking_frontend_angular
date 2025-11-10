@@ -1,0 +1,408 @@
+<div class="flex flex-col w-full min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:to-gray-800 p-6">
+    <!-- Header with Back Button -->
+    <div class="mb-6 flex items-center gap-4">
+        <button
+            mat-icon-button
+            routerLink="/locations"
+            class="mb-2"
+        >
+            <mat-icon>arrow_back</mat-icon>
+        </button>
+        <div class="flex-1">
+            <h2 class="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">
+                Location Details
+            </h2>
+            <p class="text-gray-600 dark:text-gray-400" *ngIf="location">
+                {{ location.name }}
+            </p>
+        </div>
+        <div class="flex gap-2">
+            <button
+                mat-flat-button
+                color="primary"
+                [routerLink]="['/locations', location?.id, 'edit']"
+                *ngIf="location"
+            >
+                <mat-icon>edit</mat-icon>
+                <span class="ml-2">Edit</span>
+            </button>
+            <button
+                mat-flat-button
+                color="warn"
+                (click)="deleteLocation()"
+                *ngIf="location"
+            >
+                <mat-icon>delete</mat-icon>
+                <span class="ml-2">Delete</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loading" class="flex items-center justify-center p-12">
+        <mat-spinner diameter="50"></mat-spinner>
+        <span class="ml-4 text-gray-600 dark:text-gray-400">Loading location details...</span>
+    </div>
+
+    <!-- Error State -->
+    <div *ngIf="error && !loading" class="p-6">
+        <mat-card class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+            <div class="p-6 text-center">
+                <mat-icon class="text-red-600 text-6xl mb-4">error_outline</mat-icon>
+                <h3 class="text-xl font-semibold text-red-800 dark:text-red-200 mb-2">Error Loading Location</h3>
+                <p class="text-red-600 dark:text-red-400 mb-4">{{ error }}</p>
+                <button mat-stroked-button color="warn" routerLink="/locations">
+                    <mat-icon>arrow_back</mat-icon>
+                    <span class="ml-2">Back to Locations</span>
+                </button>
+            </div>
+        </mat-card>
+    </div>
+
+    <!-- Location Details -->
+    <div *ngIf="location && !loading" class="space-y-6">
+        <!-- Status Card -->
+        <mat-card class="shadow-lg">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-4">
+                        <div class="w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-full flex items-center justify-center font-bold text-2xl">
+                            {{ getInitials(location) }}
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-semibold text-gray-800 dark:text-gray-200">
+                                {{ location.name }}
+                            </h3>
+                            <p class="text-gray-500 dark:text-gray-400" *ngIf="getFullAddress(location)">
+                                {{ getFullAddress(location) }}
+                            </p>
+                        </div>
+                    </div>
+                    <mat-chip [color]="location.is_active ? 'primary' : 'default'">
+                        {{ location.is_active ? 'Active' : 'Inactive' }}
+                    </mat-chip>
+                </div>
+            </div>
+        </mat-card>
+
+        <!-- Main Information Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Contact Information -->
+            <mat-card class="shadow-lg">
+                <div class="p-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <mat-icon class="text-blue-600">contact_mail</mat-icon>
+                        <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-200">Contact Information</h3>
+                    </div>
+                    <div class="space-y-3">
+                        <div *ngIf="location.email">
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Email</p>
+                            <p class="text-lg font-semibold">{{ location.email }}</p>
+                        </div>
+                        <div *ngIf="location.phone">
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Phone</p>
+                            <p class="text-lg">{{ location.phone }}</p>
+                        </div>
+                    </div>
+                </div>
+            </mat-card>
+
+            <!-- Address Information -->
+            <mat-card class="shadow-lg">
+                <div class="p-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <mat-icon class="text-purple-600">location_on</mat-icon>
+                        <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-200">Address</h3>
+                    </div>
+                    <div class="space-y-3">
+                        <div *ngIf="location.address || location.address_line1">
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Street Address</p>
+                            <p class="text-lg font-semibold">{{ location.address || location.address_line1 }}</p>
+                        </div>
+                        <div *ngIf="location.address_line2">
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Address Line 2</p>
+                            <p class="text-lg">{{ location.address_line2 }}</p>
+                        </div>
+                        <div *ngIf="location.city || location.state || location.postal_code">
+                            <p class="text-sm text-gray-500 dark:text-gray-400">City, State, ZIP</p>
+                            <p class="text-lg">
+                                {{ location.city }}<span *ngIf="location.state">, {{ location.state }}</span>
+                                <span *ngIf="location.postal_code"> {{ location.postal_code }}</span>
+                            </p>
+                        </div>
+                        <div *ngIf="location.country">
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Country</p>
+                            <p class="text-lg">{{ location.country }}</p>
+                        </div>
+                        <div *ngIf="location.timezone">
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Timezone</p>
+                            <p class="text-lg">{{ location.timezone }}</p>
+                        </div>
+                    </div>
+                </div>
+            </mat-card>
+
+            <!-- Map -->
+            <mat-card class="shadow-lg" *ngIf="location.latitude && location.longitude">
+                <div class="p-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <mat-icon class="text-green-600">map</mat-icon>
+                        <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-200">Map</h3>
+                    </div>
+                    <div *ngIf="googleMapsLoaded; else mapLoading">
+                        <google-map
+                            [options]="mapOptions"
+                            [width]="'100%'"
+                            [height]="'400px'"
+                            class="rounded-lg overflow-hidden"
+                        >
+                            <map-marker
+                                *ngIf="mapMarker"
+                                [position]="mapMarker.position!"
+                                [title]="mapMarker.title"
+                                [options]="mapMarker"
+                            ></map-marker>
+                        </google-map>
+                    </div>
+                    <ng-template #mapLoading>
+                        <div class="flex items-center justify-center h-64 bg-gray-100 dark:bg-gray-800 rounded-lg">
+                            <div class="text-center">
+                                <mat-spinner diameter="40" class="mx-auto mb-2"></mat-spinner>
+                                <p class="text-gray-500 dark:text-gray-400">Loading map...</p>
+                            </div>
+                        </div>
+                    </ng-template>
+                </div>
+            </mat-card>
+
+            <!-- Statistics -->
+            <mat-card class="shadow-lg">
+                <div class="p-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <mat-icon class="text-indigo-600">analytics</mat-icon>
+                        <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-200">Statistics</h3>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Total Bookings</p>
+                            <p class="text-2xl font-semibold">{{ getBookings()?.length || 0 }}</p>
+                        </div>
+                        <div *ngIf="location.max_capacity">
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Max Capacity</p>
+                            <p class="text-2xl font-semibold">{{ location.max_capacity }}</p>
+                        </div>
+                        <div *ngIf="location.staff">
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Staff Members</p>
+                            <p class="text-2xl font-semibold">{{ location.staff.length }}</p>
+                        </div>
+                        <div *ngIf="location.services">
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Services</p>
+                            <p class="text-2xl font-semibold">{{ location.services.length }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Created</p>
+                            <p class="text-lg">{{ location.created_at | date:'shortDate' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Last Updated</p>
+                            <p class="text-lg">{{ location.updated_at | date:'shortDate' }}</p>
+                        </div>
+                    </div>
+                </div>
+            </mat-card>
+
+            <!-- Description -->
+            <mat-card class="shadow-lg" *ngIf="location.description">
+                <div class="p-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <mat-icon class="text-amber-600">description</mat-icon>
+                        <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-200">Description</h3>
+                    </div>
+                    <p class="text-lg whitespace-pre-wrap">{{ location.description }}</p>
+                </div>
+            </mat-card>
+
+            <!-- Staff -->
+            <mat-card class="shadow-lg" *ngIf="location.staff && location.staff.length > 0">
+                <div class="p-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <mat-icon class="text-pink-600">badge</mat-icon>
+                        <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-200">Staff Members</h3>
+                    </div>
+                    <div class="space-y-2">
+                        <div *ngFor="let staff of location.staff" class="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                            <p class="font-semibold">
+                                <span *ngIf="staff.user">
+                                    {{ staff.user.name }}
+                                </span>
+                                <span *ngIf="!staff.user && staff.first_name">
+                                    {{ staff.first_name }} {{ staff.last_name }}
+                                </span>
+                                <span *ngIf="!staff.user && !staff.first_name">
+                                    Staff #{{ staff.id }}
+                                </span>
+                            </p>
+                            <p *ngIf="staff.title" class="text-sm text-gray-500 dark:text-gray-400">{{ staff.title }}</p>
+                        </div>
+                    </div>
+                </div>
+            </mat-card>
+
+            <!-- Services -->
+            <mat-card class="shadow-lg" *ngIf="location.services && location.services.length > 0">
+                <div class="p-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <mat-icon class="text-purple-600">room_service</mat-icon>
+                        <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-200">Services</h3>
+                    </div>
+                    <div class="space-y-2">
+                        <div *ngFor="let service of location.services" class="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                            <p class="font-semibold">{{ service.name }}</p>
+                            <p *ngIf="service.description" class="text-sm text-gray-500 dark:text-gray-400">{{ service.description }}</p>
+                        </div>
+                    </div>
+                </div>
+            </mat-card>
+        </div>
+
+        <!-- Bookings -->
+        <mat-card class="shadow-lg" *ngIf="hasBookings()">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-3">
+                        <mat-icon class="text-pink-600">event</mat-icon>
+                        <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-200">Bookings</h3>
+                    </div>
+                    <button
+                        mat-flat-button
+                        color="primary"
+                        [routerLink]="['/bookings/create']"
+                        [queryParams]="{ location_id: location.id }"
+                    >
+                        <mat-icon>add</mat-icon>
+                        <span class="ml-2">New Booking</span>
+                    </button>
+                </div>
+                <div class="mat-elevation-z2 rounded overflow-hidden">
+                    <table mat-table [dataSource]="bookingsDataSource" class="w-full">
+                        <!-- Booking Number Column -->
+                        <ng-container matColumnDef="booking_number">
+                            <th mat-header-cell *matHeaderCellDef>Booking #</th>
+                            <td mat-cell *matCellDef="let booking">
+                                <a [routerLink]="['/bookings', booking.id]" class="text-blue-600 hover:underline">
+                                    {{ booking.booking_number }}
+                                </a>
+                            </td>
+                        </ng-container>
+
+                        <!-- Customer Column -->
+                        <ng-container matColumnDef="customer">
+                            <th mat-header-cell *matHeaderCellDef>Customer</th>
+                            <td mat-cell *matCellDef="let booking">
+                                <span *ngIf="booking.customer">
+                                    {{ booking.customer.first_name }} {{ booking.customer.last_name }}
+                                </span>
+                                <span *ngIf="!booking.customer">-</span>
+                            </td>
+                        </ng-container>
+
+                        <!-- Service Column -->
+                        <ng-container matColumnDef="service">
+                            <th mat-header-cell *matHeaderCellDef>Service</th>
+                            <td mat-cell *matCellDef="let booking">
+                                {{ booking.service?.name || 'N/A' }}
+                            </td>
+                        </ng-container>
+
+                        <!-- Staff Column -->
+                        <ng-container matColumnDef="staff">
+                            <th mat-header-cell *matHeaderCellDef>Staff</th>
+                            <td mat-cell *matCellDef="let booking">
+                                <span *ngIf="booking.staff?.user">
+                                    {{ booking.staff.user.name }}
+                                </span>
+                                <span *ngIf="!booking.staff?.user && booking.staff?.first_name">
+                                    {{ booking.staff.first_name }} {{ booking.staff.last_name }}
+                                </span>
+                                <span *ngIf="!booking.staff">-</span>
+                            </td>
+                        </ng-container>
+
+                        <!-- Booking Date Column -->
+                        <ng-container matColumnDef="booking_date">
+                            <th mat-header-cell *matHeaderCellDef>Date</th>
+                            <td mat-cell *matCellDef="let booking">
+                                {{ booking.booking_date | date:'shortDate' }}
+                            </td>
+                        </ng-container>
+
+                        <!-- Start Time Column -->
+                        <ng-container matColumnDef="start_time">
+                            <th mat-header-cell *matHeaderCellDef>Time</th>
+                            <td mat-cell *matCellDef="let booking">
+                                {{ booking.start_time | date:'shortTime' }}
+                            </td>
+                        </ng-container>
+
+                        <!-- Status Column -->
+                        <ng-container matColumnDef="status">
+                            <th mat-header-cell *matHeaderCellDef>Status</th>
+                            <td mat-cell *matCellDef="let booking">
+                                <mat-chip [color]="getBookingStatusColor(booking.status?.slug || booking.status)">
+                                    {{ booking.status?.name || booking.status | titlecase }}
+                                </mat-chip>
+                            </td>
+                        </ng-container>
+
+                        <!-- Price Column -->
+                        <ng-container matColumnDef="price">
+                            <th mat-header-cell *matHeaderCellDef>Price</th>
+                            <td mat-cell *matCellDef="let booking">
+                                {{ booking.price | currency:'EUR':'symbol':'1.2-2' }}
+                            </td>
+                        </ng-container>
+
+                        <!-- Actions Column -->
+                        <ng-container matColumnDef="actions">
+                            <th mat-header-cell *matHeaderCellDef>Actions</th>
+                            <td mat-cell *matCellDef="let booking">
+                                <button
+                                    mat-icon-button
+                                    [routerLink]="['/bookings', booking.id]"
+                                    matTooltip="View Booking"
+                                >
+                                    <mat-icon>visibility</mat-icon>
+                                </button>
+                            </td>
+                        </ng-container>
+
+                        <tr mat-header-row *matHeaderRowDef="bookingsDisplayedColumns"></tr>
+                        <tr mat-row *matRowDef="let row; columns: bookingsDisplayedColumns"></tr>
+                    </table>
+                    <mat-paginator
+                        [pageSizeOptions]="[5, 10, 25, 50]"
+                        showFirstLastButtons
+                    ></mat-paginator>
+                </div>
+            </div>
+        </mat-card>
+
+        <!-- Empty Bookings State -->
+        <mat-card class="shadow-lg" *ngIf="!hasBookings()">
+            <div class="p-6 text-center">
+                <mat-icon class="text-6xl text-gray-300 mb-4">event_busy</mat-icon>
+                <h3 class="text-lg font-medium text-gray-900 dark:text-gray-200 mb-2">No bookings found</h3>
+                <p class="text-gray-500 dark:text-gray-400 mb-4">This location hasn't been assigned to any bookings yet</p>
+                <button 
+                    mat-raised-button 
+                    color="primary" 
+                    [routerLink]="['/bookings/create']"
+                    [queryParams]="{ location_id: location.id }">
+                    <mat-icon>add</mat-icon>
+                    <span class="ml-2">Create First Booking</span>
+                </button>
+            </div>
+        </mat-card>
+    </div>
+</div>
+

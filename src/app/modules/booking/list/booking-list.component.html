@@ -1,0 +1,229 @@
+<div class="flex flex-col w-full">
+    <!-- Header -->
+    <div class="p-6 border-b">
+        <!-- Title and Button Row -->
+        <div class="flex items-center justify-between">
+            <div>
+                <h2 class="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+                    Bookings
+                </h2>
+                <p class="text-gray-600 dark:text-gray-400 mt-2">Manage all your bookings</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <button
+                    mat-flat-button
+                    [matMenuTriggerFor]="filterMenu"
+                    class="border border-gray-300 dark:border-gray-600"
+                >
+                    <mat-icon>filter_list</mat-icon>
+                    <span class="ml-2">Filter</span>
+                </button>
+                <mat-menu #filterMenu="matMenu" class="filter-menu">
+                    <div class="p-4 flex flex-col gap-4 min-w-80">
+                        <mat-form-field class="w-full">
+                            <mat-label>Search</mat-label>
+                            <input
+                                matInput
+                                (keyup)="applyFilter($event)"
+                                placeholder="Search bookings..."
+                            />
+                            <mat-icon matPrefix>search</mat-icon>
+                        </mat-form-field>
+
+                        <mat-form-field class="w-full">
+                            <mat-label>Status</mat-label>
+                            <mat-select [(value)]="selectedStatus" (selectionChange)="onStatusChange($event.value)">
+                                <mat-option value="">All</mat-option>
+                                <mat-option *ngFor="let status of statuses" [value]="status">
+                                    {{ status }}
+                                </mat-option>
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                </mat-menu>
+
+                <button
+                    mat-flat-button
+                    color="primary"
+                    [routerLink]="['/bookings/create']"
+                >
+                    <mat-icon>add</mat-icon>
+                    <span class="ml-2">New Booking</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content -->
+    <div class="flex flex-col flex-auto p-6">
+
+        <!-- Table -->
+        <div class="mat-elevation-z2 rounded overflow-hidden">
+            <table mat-table [dataSource]="dataSource" matSort>
+                <!-- Booking Number Column -->
+                <ng-container matColumnDef="booking_number">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                        Booking #
+                    </th>
+                    <td mat-cell *matCellDef="let booking">
+                        {{ booking.booking_number }}
+                    </td>
+                </ng-container>
+
+                <!-- Customer Column -->
+                <ng-container matColumnDef="customer">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                        Customer
+                    </th>
+                    <td mat-cell *matCellDef="let booking">
+                        {{ booking.customer?.first_name }}
+                        {{ booking.customer?.last_name }}
+                    </td>
+                </ng-container>
+
+                <!-- Service Column -->
+                <ng-container matColumnDef="service">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                        Service
+                    </th>
+                    <td mat-cell *matCellDef="let booking">
+                        {{ booking.service?.name }}
+                    </td>
+                </ng-container>
+
+                <!-- Staff Column -->
+                <ng-container matColumnDef="staff">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                        Staff
+                    </th>
+                    <td mat-cell *matCellDef="let booking">
+                        {{ booking.staff?.first_name }}
+                        {{ booking.staff?.last_name }}
+                    </td>
+                </ng-container>
+
+                <!-- Date Column -->
+                <ng-container matColumnDef="booking_date">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                        Date
+                    </th>
+                    <td mat-cell *matCellDef="let booking">
+                        {{ booking.booking_date | date: 'short' }}
+                    </td>
+                </ng-container>
+
+                <!-- Time Column -->
+                <ng-container matColumnDef="start_time">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                        Time
+                    </th>
+                    <td mat-cell *matCellDef="let booking">
+                        {{ booking.start_time }}
+                    </td>
+                </ng-container>
+
+                <!-- Status Column -->
+                <ng-container matColumnDef="status">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                        Status
+                    </th>
+                    <td mat-cell *matCellDef="let booking">
+                        <mat-chip [color]="getStatusColor(booking.status)">
+                            {{ booking.status }}
+                        </mat-chip>
+                    </td>
+                </ng-container>
+
+                <!-- Price Column -->
+                <ng-container matColumnDef="price">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                        Price
+                    </th>
+                    <td mat-cell *matCellDef="let booking">
+                        {{ booking.price | currency }}
+                    </td>
+                </ng-container>
+
+                <!-- Actions Column -->
+                <ng-container matColumnDef="actions">
+                    <th mat-header-cell *matHeaderCellDef>Actions</th>
+                    <td mat-cell *matCellDef="let booking" (click)="$event.stopPropagation()">
+                        <button
+                            mat-icon-button
+                            [matMenuTriggerFor]="menu"
+                            matTooltip="Actions"
+                        >
+                            <mat-icon>more_vert</mat-icon>
+                        </button>
+                        <mat-menu #menu="matMenu">
+                            <button
+                                mat-menu-item
+                                [routerLink]="['/bookings', booking.id]"
+                            >
+                                <mat-icon>visibility</mat-icon>
+                                <span>View</span>
+                            </button>
+                            <button
+                                mat-menu-item
+                                [routerLink]="['/bookings', booking.id, 'edit']"
+                            >
+                                <mat-icon>edit</mat-icon>
+                                <span>Edit</span>
+                            </button>
+                            <button
+                                mat-menu-item
+                                *ngIf="booking.status === 'pending'"
+                                (click)="confirmBooking(booking.id)"
+                            >
+                                <mat-icon>check_circle</mat-icon>
+                                <span>Confirm</span>
+                            </button>
+                            <button
+                                mat-menu-item
+                                *ngIf="booking.status === 'confirmed'"
+                                (click)="completeBooking(booking.id)"
+                            >
+                                <mat-icon>done_all</mat-icon>
+                                <span>Complete</span>
+                            </button>
+                            <button
+                                mat-menu-item
+                                *ngIf="
+                                    booking.status !== 'cancelled' &&
+                                    booking.status !== 'completed'
+                                "
+                                (click)="cancelBooking(booking.id)"
+                            >
+                                <mat-icon>cancel</mat-icon>
+                                <span>Cancel</span>
+                            </button>
+                            <mat-divider></mat-divider>
+                            <button
+                                mat-menu-item
+                                (click)="deleteBooking(booking.id)"
+                                class="text-red-600"
+                            >
+                                <mat-icon>delete</mat-icon>
+                                <span>Delete</span>
+                            </button>
+                        </mat-menu>
+                    </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr
+                    mat-row
+                    *matRowDef="let row; columns: displayedColumns"
+                    class="hover:bg-gray-50 cursor-pointer"
+                    [routerLink]="['/bookings', row.id]"
+                    style="cursor: pointer;"
+                ></tr>
+            </table>
+
+            <mat-paginator
+                [pageSizeOptions]="[10, 25, 50, 100]"
+                showFirstLastButtons
+            ></mat-paginator>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,246 @@
+/* ----------------------------------------------------------------------------------------------------- */
+/*  @ Import/write your custom styles here.
+/*  @ Styles from this file will override 'vendors.scss' and Fuse's base styles.
+/* ----------------------------------------------------------------------------------------------------- */
+
+/* Import modern design improvements */
+@import '../styles-improvements.scss';
+
+/* Custom modern enhancements */
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Enhanced navigation */
+.fuse-vertical-navigation {
+    .fuse-vertical-navigation-item {
+        border-radius: 8px;
+        margin: 4px 8px;
+        
+        &:hover {
+            background-color: rgba(59, 130, 246, 0.1) !important;
+        }
+        
+        &.fuse-vertical-navigation-item-active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            color: white !important;
+        }
+    }
+}
+
+/* Page headers */
+.page-header {
+    margin-bottom: 24px;
+    
+    h1, h2 {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+}
+
+/* Card grid layouts */
+.card-grid {
+    display: grid;
+    gap: 24px;
+    
+    &.cols-2 {
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    }
+    
+    &.cols-3 {
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    }
+    
+    &.cols-4 {
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    }
+}
+
+/* Stat cards */
+.stat-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    padding: 24px;
+    transition: all 0.3s ease;
+    
+    &:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+    
+    .stat-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 16px;
+    }
+    
+    .stat-value {
+        font-size: 32px;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+    
+    .stat-label {
+        font-size: 14px;
+        opacity: 0.8;
+    }
+}
+
+/* Data tables */
+.data-table {
+    .mat-mdc-header-row {
+        background-color: #f9fafb;
+    }
+    
+    .mat-mdc-row {
+        &:hover {
+            background-color: rgba(59, 130, 246, 0.05);
+            cursor: pointer;
+        }
+    }
+}
+
+/* Filter bar */
+.filter-bar {
+    display: flex;
+    gap: 16px;
+    padding: 16px;
+    background-color: white;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+    margin-bottom: 24px;
+}
+
+/* Action buttons */
+.action-buttons {
+    display: flex;
+    gap: 8px;
+    
+    button {
+        min-width: auto;
+    }
+}
+
+/* Badge improvements */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 600;
+    
+    &.badge-primary {
+        background-color: #dbeafe;
+        color: #1e40af;
+    }
+    
+    &.badge-success {
+        background-color: #d1fae5;
+        color: #065f46;
+    }
+    
+    &.badge-warning {
+        background-color: #fef3c7;
+        color: #92400e;
+    }
+    
+    &.badge-danger {
+        background-color: #fee2e2;
+        color: #991b1b;
+    }
+}
+
+/* Timeline */
+.timeline {
+    position: relative;
+    padding-left: 32px;
+    
+    &::before {
+        content: '';
+        position: absolute;
+        left: 8px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+    }
+    
+    .timeline-item {
+        position: relative;
+        margin-bottom: 24px;
+        
+        &::before {
+            content: '';
+            position: absolute;
+            left: -28px;
+            top: 4px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #667eea;
+            border: 3px solid white;
+            box-shadow: 0 0 0 2px #667eea;
+        }
+    }
+}
+
+/* Progress bars */
+.progress-bar {
+    height: 8px;
+    background-color: #e5e7eb;
+    border-radius: 9999px;
+    overflow: hidden;
+    
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        border-radius: 9999px;
+        transition: width 0.3s ease;
+    }
+}
+
+/* Avatar improvements */
+.avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    
+    &.avatar-lg {
+        width: 64px;
+        height: 64px;
+        font-size: 24px;
+    }
+    
+    &.avatar-sm {
+        width: 32px;
+        height: 32px;
+        font-size: 12px;
+    }
+}
+
+/* Responsive utilities */
+@media (max-width: 768px) {
+    .card-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .filter-bar {
+        flex-direction: column;
+    }
+}

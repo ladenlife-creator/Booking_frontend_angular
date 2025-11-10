@@ -1,0 +1,175 @@
+<div class="flex flex-col w-full min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:to-gray-800 p-6">
+    <!-- Header -->
+    <div class="mb-6">
+        <h2 class="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">
+            Booking Calendar
+        </h2>
+        <p class="text-gray-600 dark:text-gray-400">View and manage your bookings in calendar format</p>
+    </div>
+
+    <!-- Filters and Controls -->
+    <mat-card class="mb-6 shadow-lg">
+        <div class="p-4">
+            <div class="flex flex-col md:flex-row gap-4 items-center justify-between">
+                <!-- Navigation -->
+                <div class="flex items-center gap-2">
+                    <button mat-icon-button (click)="previousMonth()" matTooltip="Previous Month">
+                        <mat-icon>chevron_left</mat-icon>
+                    </button>
+                    <button mat-stroked-button (click)="goToToday()" class="min-w-[120px]">
+                        Today
+                    </button>
+                    <button mat-icon-button (click)="nextMonth()" matTooltip="Next Month">
+                        <mat-icon>chevron_right</mat-icon>
+                    </button>
+                    <h3 class="text-xl font-semibold ml-4 min-w-[200px]">
+                        {{ getMonthYear() }}
+                    </h3>
+                </div>
+
+                <!-- View Mode -->
+                <mat-button-toggle-group [value]="viewMode" (change)="viewMode = $event.value; onViewModeChange()">
+                    <mat-button-toggle value="month">Month</mat-button-toggle>
+                    <mat-button-toggle value="week">Week</mat-button-toggle>
+                    <mat-button-toggle value="day">Day</mat-button-toggle>
+                </mat-button-toggle-group>
+
+                <!-- New Booking Button -->
+                <button mat-flat-button color="primary" routerLink="/bookings/create">
+                    <mat-icon>add</mat-icon>
+                    <span class="ml-2">New Booking</span>
+                </button>
+            </div>
+
+            <!-- Filters -->
+            <div class="flex flex-wrap gap-4 mt-4 pt-4 border-t">
+                <mat-form-field appearance="outline" class="w-full md:w-48">
+                    <mat-label>Staff</mat-label>
+                    <mat-select [(ngModel)]="selectedStaffId" (selectionChange)="onFilterChange()">
+                        <mat-option [value]="null">All Staff</mat-option>
+                        <mat-option *ngFor="let staff of staffMembers" [value]="staff.id">
+                            {{ staff.first_name }} {{ staff.last_name }}
+                        </mat-option>
+                    </mat-select>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="w-full md:w-48">
+                    <mat-label>Location</mat-label>
+                    <mat-select [(ngModel)]="selectedLocationId" (selectionChange)="onFilterChange()">
+                        <mat-option [value]="null">All Locations</mat-option>
+                        <mat-option *ngFor="let location of locations" [value]="location.id">
+                            {{ location.name }}
+                        </mat-option>
+                    </mat-select>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="w-full md:w-48">
+                    <mat-label>Status</mat-label>
+                    <mat-select [(ngModel)]="selectedStatus" (selectionChange)="onFilterChange()">
+                        <mat-option *ngFor="let status of statusOptions" [value]="status.value">
+                            {{ status.label }}
+                        </mat-option>
+                    </mat-select>
+                </mat-form-field>
+            </div>
+        </div>
+    </mat-card>
+
+    <!-- Loading State -->
+    <div *ngIf="loading" class="flex items-center justify-center p-12">
+        <mat-spinner diameter="50"></mat-spinner>
+        <span class="ml-4 text-gray-600 dark:text-gray-400">Loading calendar...</span>
+    </div>
+
+    <!-- Debug Info (remove in production) -->
+    <div *ngIf="!loading && bookings.length === 0" class="mb-4">
+        <mat-card class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800">
+            <div class="p-4">
+                <p class="text-yellow-800 dark:text-yellow-200">
+                    <mat-icon class="align-middle">info</mat-icon>
+                    No bookings found for this month. Check the browser console for API response details.
+                </p>
+            </div>
+        </mat-card>
+    </div>
+
+    <!-- Calendar -->
+    <div *ngIf="!loading" class="flex-1">
+        <mat-card class="shadow-lg">
+            <div class="p-4">
+                <!-- Weekday Headers -->
+                <div class="grid grid-cols-7 gap-2 mb-2">
+                    <div *ngFor="let day of ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']" 
+                         class="text-center font-semibold text-gray-600 dark:text-gray-400 p-2">
+                        {{ day }}
+                    </div>
+                </div>
+
+                <!-- Calendar Grid -->
+                <div class="grid grid-cols-7 gap-2">
+                    <div *ngFor="let day of calendarDays" 
+                         [class]="'border rounded-lg p-2 min-h-[100px] ' + 
+                                  (day.isCurrentMonth ? 'bg-white dark:bg-gray-800' : 'bg-gray-50 dark:bg-gray-900 opacity-50') +
+                                  (day.isToday ? ' border-blue-500 border-2' : ' border-gray-200 dark:border-gray-700')">
+                        <!-- Day Number -->
+                        <div class="flex items-center justify-between mb-2">
+                            <span [class]="'text-sm font-semibold ' + 
+                                          (day.isToday ? 'text-blue-600 dark:text-blue-400' : 
+                                           day.isCurrentMonth ? 'text-gray-800 dark:text-gray-200' : 'text-gray-400')">
+                                {{ day.date.getDate() }}
+                            </span>
+                            <span *ngIf="day.bookings.length > 0" 
+                                  class="text-xs bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-2 py-1 rounded-full">
+                                {{ day.bookings.length }}
+                            </span>
+                        </div>
+
+                        <!-- Bookings -->
+                        <div class="space-y-1">
+                            <div *ngFor="let booking of day.bookings.slice(0, 3)" 
+                                 [routerLink]="['/bookings', booking.id]"
+                                 class="text-xs p-1 rounded cursor-pointer hover:opacity-80 transition-opacity"
+                                 [style.background-color]="getBookingColor(booking)"
+                                 [style.color]="getBookingTextColor(booking)"
+                                 [matTooltip]="getBookingTooltip(booking)">
+                                <div class="font-semibold truncate">{{ getBookingTime(booking) }}</div>
+                                <div class="truncate">{{ getCustomerName(booking) }}</div>
+                                <div class="truncate text-xs opacity-75">{{ getServiceName(booking) }}</div>
+                            </div>
+                            <div *ngIf="day.bookings.length > 3" 
+                                 class="text-xs text-gray-500 dark:text-gray-400 text-center pt-1">
+                                +{{ day.bookings.length - 3 }} more
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </mat-card>
+    </div>
+
+    <!-- Legend -->
+    <mat-card class="mt-6 shadow-lg">
+        <div class="p-4">
+            <h4 class="font-semibold mb-3">Status Legend</h4>
+            <div class="flex flex-wrap gap-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded bg-blue-500"></div>
+                    <span class="text-sm">Confirmed</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded bg-yellow-500"></div>
+                    <span class="text-sm">Pending</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded bg-green-500"></div>
+                    <span class="text-sm">Completed</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded bg-red-500"></div>
+                    <span class="text-sm">Cancelled</span>
+                </div>
+            </div>
+        </div>
+    </mat-card>
+</div>
+

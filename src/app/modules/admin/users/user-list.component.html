@@ -1,0 +1,190 @@
+<div class="p-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div>
+            <h2 class="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+                Utilizadores
+            </h2>
+            <p class="text-gray-600 dark:text-gray-400 mt-2">Gerir todos os utilizadores do sistema</p>
+        </div>
+        <button 
+            mat-raised-button 
+            color="primary" 
+            routerLink="/users/create"
+            class="flex items-center gap-2">
+            <mat-icon>person_add</mat-icon>
+            Novo Utilizador
+        </button>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Search -->
+            <mat-form-field appearance="outline" class="w-full">
+                <mat-label>Pesquisar</mat-label>
+                <input 
+                    matInput 
+                    [(ngModel)]="searchTerm"
+                    (keyup.enter)="onSearch()"
+                    placeholder="Nome, email ou telefone">
+                <mat-icon matSuffix>search</mat-icon>
+            </mat-form-field>
+
+            <!-- Status Filter -->
+            <mat-form-field appearance="outline" class="w-full">
+                <mat-label>Estado</mat-label>
+                <mat-select [(ngModel)]="statusFilter" (selectionChange)="onFilterChange()">
+                    <mat-option value="">Todos</mat-option>
+                    <mat-option value="active">Ativo</mat-option>
+                    <mat-option value="inactive">Inativo</mat-option>
+                </mat-select>
+            </mat-form-field>
+
+            <!-- Role Filter -->
+            <mat-form-field appearance="outline" class="w-full">
+                <mat-label>Função</mat-label>
+                <mat-select [(ngModel)]="roleFilter" (selectionChange)="onFilterChange()">
+                    <mat-option value="">Todas</mat-option>
+                    <mat-option value="1">Super Admin</mat-option>
+                    <mat-option value="2">Customer</mat-option>
+                    <mat-option value="3">Staff</mat-option>
+                    <mat-option value="4">Manager</mat-option>
+                    <mat-option value="5">Admin</mat-option>
+                </mat-select>
+            </mat-form-field>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table mat-table [dataSource]="dataSource" class="w-full">
+                <!-- Name Column -->
+                <ng-container matColumnDef="name">
+                    <th mat-header-cell *matHeaderCellDef>Nome</th>
+                    <td mat-cell *matCellDef="let user">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+                                <mat-icon class="text-gray-600">person</mat-icon>
+                            </div>
+                            <div>
+                                <div class="font-medium text-gray-900">{{ user.name }}</div>
+                                <div class="text-sm text-gray-500">{{ user.identifier }}</div>
+                            </div>
+                        </div>
+                    </td>
+                </ng-container>
+
+                <!-- Identifier Column -->
+                <ng-container matColumnDef="identifier">
+                    <th mat-header-cell *matHeaderCellDef>Contacto</th>
+                    <td mat-cell *matCellDef="let user">
+                        <div class="text-sm">
+                            <div class="text-gray-900">{{ user.identifier }}</div>
+                            <div class="text-gray-500" *ngIf="user.phone">{{ user.phone }}</div>
+                        </div>
+                    </td>
+                </ng-container>
+
+                <!-- Phone Column -->
+                <ng-container matColumnDef="phone">
+                    <th mat-header-cell *matHeaderCellDef>Telefone</th>
+                    <td mat-cell *matCellDef="let user">
+                        <span class="text-sm text-gray-900">{{ user.phone || '-' }}</span>
+                    </td>
+                </ng-container>
+
+                <!-- Role Column -->
+                <ng-container matColumnDef="role">
+                    <th mat-header-cell *matHeaderCellDef>Função</th>
+                    <td mat-cell *matCellDef="let user">
+                        <mat-chip-set>
+                            <mat-chip [class]="getRoleChipClass(user.role_id)">
+                                {{ getRoleDisplayName(user.role) }}
+                            </mat-chip>
+                        </mat-chip-set>
+                    </td>
+                </ng-container>
+
+                <!-- Status Column -->
+                <ng-container matColumnDef="status">
+                    <th mat-header-cell *matHeaderCellDef>Estado</th>
+                    <td mat-cell *matCellDef="let user">
+                        <mat-chip-set>
+                            <mat-chip [class]="getStatusChipClass(user.is_active)">
+                                {{ getStatusText(user.is_active) }}
+                            </mat-chip>
+                        </mat-chip-set>
+                    </td>
+                </ng-container>
+
+                <!-- Created At Column -->
+                <ng-container matColumnDef="created_at">
+                    <th mat-header-cell *matHeaderCellDef>Criado em</th>
+                    <td mat-cell *matCellDef="let user">
+                        <span class="text-sm text-gray-900">
+                            {{ user.created_at | date:'dd/MM/yyyy HH:mm' }}
+                        </span>
+                    </td>
+                </ng-container>
+
+                <!-- Actions Column -->
+                <ng-container matColumnDef="actions">
+                    <th mat-header-cell *matHeaderCellDef>Ações</th>
+                    <td mat-cell *matCellDef="let user">
+                        <button 
+                            mat-icon-button 
+                            [matMenuTriggerFor]="menu"
+                            class="text-gray-400 hover:text-gray-600">
+                            <mat-icon>more_vert</mat-icon>
+                        </button>
+                        <mat-menu #menu="matMenu">
+                            <button mat-menu-item (click)="onEdit(user)">
+                                <mat-icon>edit</mat-icon>
+                                <span>Editar</span>
+                            </button>
+                            <button mat-menu-item (click)="onDelete(user)" class="text-red-600">
+                                <mat-icon>delete</mat-icon>
+                                <span>Excluir</span>
+                            </button>
+                        </mat-menu>
+                    </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+            </table>
+        </div>
+
+        <!-- Loading -->
+        <div *ngIf="loading" class="flex justify-center items-center py-8">
+            <mat-spinner diameter="40"></mat-spinner>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="!loading && dataSource.length === 0" class="text-center py-12">
+            <mat-icon class="text-6xl text-gray-300 mb-4">people</mat-icon>
+            <h3 class="text-lg font-medium text-gray-900 mb-2">Nenhum utilizador encontrado</h3>
+            <p class="text-gray-500 mb-4">Comece criando o seu primeiro utilizador</p>
+            <button 
+                mat-raised-button 
+                color="primary" 
+                routerLink="/users/create">
+                <mat-icon>person_add</mat-icon>
+                Novo Utilizador
+            </button>
+        </div>
+
+        <!-- Pagination -->
+        <mat-paginator
+            *ngIf="!loading && dataSource.length > 0"
+            [length]="totalItems"
+            [pageSize]="pageSize"
+            [pageIndex]="currentPage"
+            [pageSizeOptions]="[5, 10, 25, 50]"
+            (page)="onPageChange($event)"
+            showFirstLastButtons>
+        </mat-paginator>
+    </div>
+</div>

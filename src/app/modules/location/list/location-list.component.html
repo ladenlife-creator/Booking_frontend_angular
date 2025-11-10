@@ -1,0 +1,292 @@
+<div class="flex flex-col w-full">
+    <!-- Header -->
+    <div class="p-6 border-b">
+        <!-- Title and Button Row -->
+        <div class="flex items-center justify-between">
+            <div>
+                <h2 class="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+                    Locations
+                </h2>
+                <p class="text-gray-600 dark:text-gray-400 mt-2">Manage all your locations</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <button
+                    mat-flat-button
+                    [matMenuTriggerFor]="filterMenu"
+                    class="border border-gray-300 dark:border-gray-600"
+                >
+                    <mat-icon>filter_list</mat-icon>
+                    <span class="ml-2">Filter</span>
+                </button>
+                <mat-menu #filterMenu="matMenu" class="filter-menu">
+                    <div class="p-4 flex flex-col gap-4 min-w-80">
+                        <mat-form-field class="w-full">
+                            <mat-label>Search</mat-label>
+                            <input
+                                matInput
+                                (keyup)="applyFilter($event)"
+                                placeholder="Search locations..."
+                            />
+                            <mat-icon matPrefix>search</mat-icon>
+                        </mat-form-field>
+
+                        <mat-form-field class="w-full">
+                            <mat-label>Status</mat-label>
+                            <mat-select [(value)]="selectedStatus" (selectionChange)="onStatusChange($event.value)">
+                                <mat-option value="">All</mat-option>
+                                <mat-option value="active">Active</mat-option>
+                                <mat-option value="inactive">Inactive</mat-option>
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                </mat-menu>
+
+                <button
+                    mat-flat-button
+                    color="primary"
+                    [routerLink]="['/locations/create']"
+                >
+                    <mat-icon>add</mat-icon>
+                    <span class="ml-2">New Location</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content -->
+    <div class="flex flex-col flex-auto p-6">
+        <!-- View Toggle -->
+        <div class="mb-4 flex gap-2">
+            <button
+                mat-button
+                [class.bg-blue-100]="viewMode === 'list'"
+                (click)="viewMode = 'list'"
+            >
+                <mat-icon>list</mat-icon>
+                <span class="ml-2">List</span>
+            </button>
+            <button
+                mat-button
+                [class.bg-blue-100]="viewMode === 'map'"
+                (click)="viewMode = 'map'"
+            >
+                <mat-icon>map</mat-icon>
+                <span class="ml-2">Map</span>
+            </button>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div *ngIf="loading" class="flex justify-center items-center py-12">
+            <mat-icon class="animate-spin">refresh</mat-icon>
+            <span class="ml-2">Loading locations...</span>
+        </div>
+
+        <!-- List View -->
+        <div *ngIf="!loading && viewMode === 'list'" class="mat-elevation-z2 rounded overflow-hidden">
+            <table mat-table [dataSource]="dataSource" matSort>
+                <!-- Name Column -->
+                <ng-container matColumnDef="name">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                        Name
+                    </th>
+                    <td mat-cell *matCellDef="let location">
+                        <div class="flex flex-col">
+                            <span class="font-medium">{{ location.name }}</span>
+                            <span *ngIf="location.description" class="text-sm text-gray-500 truncate max-w-xs">
+                                {{ location.description }}
+                            </span>
+                        </div>
+                    </td>
+                </ng-container>
+
+                <!-- Address Column -->
+                <ng-container matColumnDef="address">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                        Address
+                    </th>
+                    <td mat-cell *matCellDef="let location">
+                        {{ getFullAddress(location) }}
+                    </td>
+                </ng-container>
+
+                <!-- City Column -->
+                <ng-container matColumnDef="city">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                        City
+                    </th>
+                    <td mat-cell *matCellDef="let location">
+                        {{ location.city }}
+                    </td>
+                </ng-container>
+
+                <!-- Phone Column -->
+                <ng-container matColumnDef="phone">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                        Phone
+                    </th>
+                    <td mat-cell *matCellDef="let location">
+                        {{ location.phone || '—' }}
+                    </td>
+                </ng-container>
+
+                <!-- Status Column -->
+                <ng-container matColumnDef="status">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                        Status
+                    </th>
+                    <td mat-cell *matCellDef="let location">
+                        <mat-chip [color]="getStatusColor(location.is_active)">
+                            {{ getStatusText(location.is_active) }}
+                        </mat-chip>
+                    </td>
+                </ng-container>
+
+                <!-- Actions Column -->
+                <ng-container matColumnDef="actions">
+                    <th mat-header-cell *matHeaderCellDef>Actions</th>
+                    <td mat-cell *matCellDef="let location" (click)="$event.stopPropagation()">
+                        <button
+                            mat-icon-button
+                            [matMenuTriggerFor]="menu"
+                            matTooltip="Actions"
+                        >
+                            <mat-icon>more_vert</mat-icon>
+                        </button>
+                        <mat-menu #menu="matMenu">
+                            <button
+                                mat-menu-item
+                                [routerLink]="['/locations', location.id]"
+                            >
+                                <mat-icon>visibility</mat-icon>
+                                <span>View</span>
+                            </button>
+                            <button
+                                mat-menu-item
+                                [routerLink]="['/locations', location.id]"
+                            >
+                                <mat-icon>edit</mat-icon>
+                                <span>Edit</span>
+                            </button>
+                            <mat-divider></mat-divider>
+                            <button
+                                mat-menu-item
+                                (click)="deleteLocation(location.id)"
+                                class="text-red-600"
+                            >
+                                <mat-icon>delete</mat-icon>
+                                <span>Delete</span>
+                            </button>
+                        </mat-menu>
+                    </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr
+                    mat-row
+                    *matRowDef="let row; columns: displayedColumns"
+                    class="hover:bg-gray-50 cursor-pointer"
+                    [routerLink]="['/locations', row.id]"
+                    style="cursor: pointer;"
+                ></tr>
+
+                <!-- No data row -->
+                <tr class="mat-row" *matNoDataRow>
+                    <td class="mat-cell" [attr.colspan]="displayedColumns.length">
+                        <div class="flex justify-center items-center py-8">
+                            <span class="text-gray-500">No locations found</span>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+
+            <mat-paginator
+                [pageSizeOptions]="[10, 25, 50, 100]"
+                showFirstLastButtons
+            ></mat-paginator>
+        </div>
+
+        <!-- Map View -->
+        <div *ngIf="!loading && viewMode === 'map'" class="mat-elevation-z2 rounded overflow-hidden">
+            <div class="relative w-full h-[600px] bg-gray-100">
+                <!-- Google Maps API Not Loaded Warning -->
+                <div *ngIf="!googleMapsLoaded" class="absolute inset-0 flex items-center justify-center bg-yellow-50 z-20">
+                    <div class="text-center p-6 max-w-md">
+                        <mat-icon class="text-6xl text-yellow-600 mb-4">warning</mat-icon>
+                        <p class="text-yellow-800 text-lg font-semibold mb-2">Google Maps API Not Configured</p>
+                        <p class="text-yellow-700 text-sm mb-4">
+                            To display the map, you need to configure your Google Maps API key.
+                        </p>
+                        <div class="bg-yellow-100 border border-yellow-300 rounded p-3 text-left text-xs text-yellow-800 mb-4">
+                            <p class="font-semibold mb-1">Steps to fix:</p>
+                            <ol class="list-decimal list-inside space-y-1">
+                                <li>Get your API key from Google Cloud Console</li>
+                                <li>Edit <code class="bg-yellow-200 px-1 rounded">src/index.html</code></li>
+                                <li>Replace <code class="bg-yellow-200 px-1 rounded">YOUR_GOOGLE_MAPS_API_KEY</code> with your key</li>
+                                <li>Restart the development server</li>
+                            </ol>
+                        </div>
+                        <button
+                            mat-stroked-button
+                            (click)="viewMode = 'list'"
+                            class="mt-2"
+                        >
+                            <mat-icon>list</mat-icon>
+                            <span class="ml-2">Switch to List View</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Google Map -->
+                <google-map
+                    *ngIf="googleMapsLoaded"
+                    [options]="mapOptions"
+                    [width]="'100%'"
+                    [height]="'100%'"
+                    class="w-full h-full"
+                >
+                    <map-marker
+                        *ngFor="let marker of mapMarkers; let i = index"
+                        [position]="marker.position!"
+                        [label]="marker.label"
+                        [title]="marker.title"
+                    >
+                    </map-marker>
+                </google-map>
+
+                <!-- Map Placeholder (when API not loaded but we want to show something) -->
+                <div *ngIf="!googleMapsLoaded" class="absolute inset-0 flex items-center justify-center bg-gray-200 z-10">
+                    <div class="text-center p-6">
+                        <mat-icon class="text-6xl text-gray-400 mb-4">map</mat-icon>
+                        <p class="text-gray-600 text-lg">Loading map...</p>
+                    </div>
+                </div>
+                
+                <!-- Map Info Overlay - Show when no markers but API is loaded -->
+                <div *ngIf="googleMapsLoaded && mapMarkers.length === 0 && dataSource.data.length > 0" 
+                     class="absolute top-4 left-4 right-4 bg-blue-50 border border-blue-200 rounded-lg p-4 z-10 shadow-lg">
+                    <div class="flex items-center gap-3">
+                        <mat-icon class="text-blue-600">info</mat-icon>
+                        <div class="flex-1">
+                            <p class="text-blue-800 font-medium">No locations with coordinates</p>
+                            <p class="text-blue-700 text-sm mt-1">
+                                {{ dataSource.data.length }} location(s) found, but they don't have latitude/longitude coordinates.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Markers Count Badge -->
+                <div *ngIf="googleMapsLoaded && mapMarkers.length > 0" 
+                     class="absolute top-4 right-4 bg-white rounded-lg px-4 py-2 shadow-lg z-10">
+                    <div class="flex items-center gap-2">
+                        <mat-icon class="text-blue-600">place</mat-icon>
+                        <span class="font-medium text-gray-700">
+                            {{ mapMarkers.length }} location{{ mapMarkers.length > 1 ? 's' : '' }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

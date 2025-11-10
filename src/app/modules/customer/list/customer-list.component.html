@@ -1,0 +1,230 @@
+<div class="flex flex-col w-full">
+  <!-- Header -->
+  <div class="flex items-center justify-between p-6 border-b">
+    <div>
+      <h2 class="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">
+        Customers
+      </h2>
+      <p class="text-gray-600 dark:text-gray-400">Manage all your customers</p>
+    </div>
+    <button
+      mat-flat-button
+      color="primary"
+      [routerLink]="['/customers/create']"
+    >
+      <mat-icon>add</mat-icon>
+      <span class="ml-2">New Customer</span>
+    </button>
+  </div>
+
+  <!-- Content -->
+  <div class="flex flex-col flex-auto p-6">
+    <!-- Filters -->
+    <div class="flex items-center gap-4 mb-6">
+      <mat-form-field class="flex-auto">
+        <mat-label>Search</mat-label>
+        <input
+          matInput
+          (keyup)="applyFilter($event)"
+          placeholder="Search customers..."
+        />
+        <mat-icon matPrefix>search</mat-icon>
+      </mat-form-field>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loading" class="flex items-center justify-center py-12">
+      <mat-spinner diameter="40"></mat-spinner>
+      <span class="ml-4 text-gray-600 dark:text-gray-400">Loading customers...</span>
+    </div>
+
+    <!-- Table -->
+    <div *ngIf="!loading" class="mat-elevation-z2 rounded overflow-hidden">
+      <table mat-table [dataSource]="dataSource" matSort>
+        <!-- Name Column -->
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+            Name
+          </th>
+          <td mat-cell *matCellDef="let customer">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-full flex items-center justify-center font-semibold">
+                {{ getInitials(customer) }}
+              </div>
+              <div>
+                <div class="font-medium">{{ getFullName(customer) }}</div>
+                <div *ngIf="customer.company" class="text-sm text-gray-500">{{ customer.company }}</div>
+              </div>
+            </div>
+          </td>
+        </ng-container>
+
+        <!-- Email Column -->
+        <ng-container matColumnDef="email">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+            Email
+          </th>
+          <td mat-cell *matCellDef="let customer">
+            {{ customer.email || 'N/A' }}
+          </td>
+        </ng-container>
+
+        <!-- Phone Column -->
+        <ng-container matColumnDef="phone">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+            Phone
+          </th>
+          <td mat-cell *matCellDef="let customer">
+            <div *ngIf="customer.phone" class="text-sm">
+              <div class="font-medium">{{ customer.phone }}</div>
+              <div *ngIf="customer.secondary_phone" class="text-xs text-gray-500">
+                {{ customer.secondary_phone }}
+              </div>
+            </div>
+            <span *ngIf="!customer.phone" class="text-sm text-gray-400">
+              -
+            </span>
+          </td>
+        </ng-container>
+
+        <!-- Date of Birth Column -->
+        <ng-container matColumnDef="date_of_birth">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+            Date of Birth
+          </th>
+          <td mat-cell *matCellDef="let customer">
+            <div *ngIf="customer.date_of_birth" class="text-sm">
+              {{ customer.date_of_birth | date:'shortDate' }}
+            </div>
+            <span *ngIf="!customer.date_of_birth" class="text-sm text-gray-400">
+              -
+            </span>
+          </td>
+        </ng-container>
+
+        <!-- Gender Column -->
+        <ng-container matColumnDef="gender">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+            Gender
+          </th>
+          <td mat-cell *matCellDef="let customer">
+            <mat-chip *ngIf="customer.gender" [color]="customer.gender === 'female' ? 'accent' : 'primary'">
+              {{ customer.gender | titlecase }}
+            </mat-chip>
+            <span *ngIf="!customer.gender" class="text-sm text-gray-400">
+              -
+            </span>
+          </td>
+        </ng-container>
+
+        <!-- Total Bookings Column -->
+        <ng-container matColumnDef="total_bookings">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+            Bookings
+          </th>
+          <td mat-cell *matCellDef="let customer">
+            <div class="flex items-center gap-2">
+              <mat-chip *ngIf="customer.total_bookings !== undefined" color="primary">
+                {{ customer.total_bookings || 0 }}
+              </mat-chip>
+              <span *ngIf="customer.total_bookings === undefined" class="text-sm text-gray-400">
+                -
+              </span>
+            </div>
+          </td>
+        </ng-container>
+
+        <!-- Status Column -->
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+            Status
+          </th>
+          <td mat-cell *matCellDef="let customer">
+            <mat-chip [color]="getStatusColor(customer.is_global)">
+              {{ customer.is_global ? 'Global' : 'Local' }}
+            </mat-chip>
+            <mat-chip *ngIf="customer.email_verified_at" color="primary" class="ml-2">
+              Verified
+            </mat-chip>
+          </td>
+        </ng-container>
+
+        <!-- Actions Column -->
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>Actions</th>
+          <td mat-cell *matCellDef="let customer" (click)="$event.stopPropagation()">
+            <button
+              mat-icon-button
+              [matMenuTriggerFor]="menu"
+              matTooltip="Actions"
+            >
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #menu="matMenu">
+              <button
+                mat-menu-item
+                [routerLink]="['/customers', customer.id]"
+              >
+                <mat-icon>visibility</mat-icon>
+                <span>View</span>
+              </button>
+              <button
+                mat-menu-item
+                [routerLink]="['/customers', customer.id, 'edit']"
+              >
+                <mat-icon>edit</mat-icon>
+                <span>Edit</span>
+              </button>
+              <button
+                mat-menu-item
+                [routerLink]="['/bookings/create']"
+                [queryParams]="{ customer_id: customer.id }"
+              >
+                <mat-icon>event</mat-icon>
+                <span>New Booking</span>
+              </button>
+              <mat-divider></mat-divider>
+              <button
+                mat-menu-item
+                (click)="deleteCustomer(customer.id)"
+                class="text-red-600"
+              >
+                <mat-icon>delete</mat-icon>
+                <span>Delete</span>
+              </button>
+            </mat-menu>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: displayedColumns"
+          class="hover:bg-gray-50 cursor-pointer"
+          [routerLink]="['/customers', row.id]"
+          style="cursor: pointer;"
+        ></tr>
+      </table>
+
+      <mat-paginator
+        [pageSizeOptions]="[10, 25, 50, 100]"
+        showFirstLastButtons
+      ></mat-paginator>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loading && dataSource.data.length === 0" class="text-center py-12">
+      <mat-icon class="text-6xl text-gray-300 mb-4">people</mat-icon>
+      <h3 class="text-lg font-medium text-gray-900 dark:text-gray-200 mb-2">No customers found</h3>
+      <p class="text-gray-500 dark:text-gray-400 mb-4">Start by creating your first customer</p>
+      <button 
+        mat-raised-button 
+        color="primary" 
+        [routerLink]="['/customers/create']">
+        <mat-icon>person_add</mat-icon>
+        New Customer
+      </button>
+    </div>
+  </div>
+</div>
+

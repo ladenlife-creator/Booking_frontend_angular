@@ -1,0 +1,286 @@
+<div class="flex flex-col w-full min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:to-gray-800 p-6">
+    <!-- Header -->
+    <div class="mb-6 animate-fade-in">
+        <h2 class="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">
+            Create Location
+        </h2>
+        <p class="text-gray-600 dark:text-gray-400">Select a location on the map or search for an address</p>
+    </div>
+
+    <!-- Form Card -->
+    <div class="flex-1">
+        <mat-card class="shadow-xl animate-slide-up">
+            <form (ngSubmit)="onSubmit()" class="p-6 space-y-6">
+                <!-- Google Maps Integration Section -->
+                <div class="mb-6">
+                    <h3 class="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-4">
+                        <mat-icon class="align-middle mr-2">map</mat-icon>
+                        Select Location on Map
+                    </h3>
+                    
+                    <!-- Address Search -->
+                    <div class="mb-4">
+                        <mat-form-field appearance="outline" class="w-full">
+                            <mat-label>Search Address</mat-label>
+                            <input
+                                #addressInput
+                                matInput
+                                [(ngModel)]="form.address"
+                                name="address"
+                                placeholder="Type an address or click on the map..."
+                                (keyup.enter)="searchAddress()"
+                            />
+                            <mat-icon matPrefix>search</mat-icon>
+                            <button
+                                mat-icon-button
+                                matSuffix
+                                type="button"
+                                (click)="searchAddress()"
+                                matTooltip="Search address"
+                            >
+                                <mat-icon>location_searching</mat-icon>
+                            </button>
+                        </mat-form-field>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mt-2">
+                            💡 Tip: Type an address or click directly on the map to select a location
+                        </p>
+                    </div>
+
+                    <!-- Google Map -->
+                    <div class="relative w-full h-[400px] rounded-lg overflow-hidden border-2 border-blue-200 shadow-lg bg-gray-100" 
+                         style="image-rendering: -webkit-optimize-contrast; -webkit-font-smoothing: antialiased;">
+                        <!-- Loading Overlay - Show while map is loading -->
+                        <div *ngIf="!googleMapsLoaded" class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-95 z-20 transition-opacity duration-300">
+                            <div class="text-center p-6">
+                                <mat-spinner diameter="50" class="mx-auto mb-4"></mat-spinner>
+                                <p class="text-gray-700 text-lg font-medium">Loading Google Maps...</p>
+                                <p class="text-gray-500 text-sm mt-2">Please wait while the map initializes</p>
+                            </div>
+                        </div>
+
+                        <!-- Google Map Component - Always render -->
+                        <google-map
+                            [options]="mapOptions"
+                            [width]="'100%'"
+                            [height]="'100%'"
+                            class="w-full h-full"
+                            (mapClick)="onMapClick($event)"
+                            (mapReady)="onMapReady()"
+                        >
+                            <map-marker
+                                *ngIf="mapMarker"
+                                [position]="mapMarker.position!"
+                                [label]="mapMarker.label"
+                                [title]="mapMarker.title"
+                                [draggable]="mapMarker.draggable"
+                                (mapDragend)="onMarkerDragEnd($event)"
+                            >
+                            </map-marker>
+                        </google-map>
+
+                        <!-- Coordinates Display -->
+                        <div *ngIf="form.latitude && form.longitude" 
+                             class="absolute bottom-4 left-4 bg-white rounded-lg px-4 py-2 shadow-lg z-10 border border-green-200">
+                            <div class="text-sm">
+                                <div class="flex items-center gap-2">
+                                    <mat-icon class="text-green-600">check_circle</mat-icon>
+                                    <span class="font-medium text-gray-700">Location Selected</span>
+                                </div>
+                                <div class="mt-1 text-xs text-gray-600">
+                                    <div>📍 Lat: {{ form.latitude | number:'1.6-6' }}</div>
+                                    <div>📍 Lng: {{ form.longitude | number:'1.6-6' }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form Fields -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Name -->
+                    <mat-form-field appearance="outline" class="w-full">
+                        <mat-label>Location Name*</mat-label>
+                        <input
+                            matInput
+                            [(ngModel)]="form.name"
+                            name="name"
+                            required
+                            placeholder="e.g., Main Office, Branch Office"
+                        />
+                        <mat-icon matPrefix>label</mat-icon>
+                    </mat-form-field>
+
+                    <!-- City -->
+                    <mat-form-field appearance="outline" class="w-full">
+                        <mat-label>City*</mat-label>
+                        <input
+                            matInput
+                            [(ngModel)]="form.city"
+                            name="city"
+                            required
+                            placeholder="e.g., Maputo"
+                        />
+                        <mat-icon matPrefix>location_city</mat-icon>
+                    </mat-form-field>
+                </div>
+
+                <!-- Address Line (auto-filled from map) -->
+                <mat-form-field appearance="outline" class="w-full">
+                    <mat-label>Address*</mat-label>
+                    <input
+                        matInput
+                        [(ngModel)]="form.address"
+                        name="address"
+                        required
+                        placeholder="Address will be filled from map selection"
+                    />
+                    <mat-icon matPrefix>home</mat-icon>
+                </mat-form-field>
+
+                <!-- State and Postal Code -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- State -->
+                    <mat-form-field appearance="outline" class="w-full">
+                        <mat-label>State/Province</mat-label>
+                        <input
+                            matInput
+                            [(ngModel)]="form.state"
+                            name="state"
+                            placeholder="e.g., Maputo"
+                        />
+                        <mat-icon matPrefix>map</mat-icon>
+                    </mat-form-field>
+
+                    <!-- Postal Code -->
+                    <mat-form-field appearance="outline" class="w-full">
+                        <mat-label>Postal Code*</mat-label>
+                        <input
+                            matInput
+                            [(ngModel)]="form.postal_code"
+                            name="postal_code"
+                            required
+                            placeholder="e.g., 1100"
+                        />
+                        <mat-icon matPrefix>markunread_mailbox</mat-icon>
+                    </mat-form-field>
+                </div>
+
+                <!-- Country -->
+                <mat-form-field appearance="outline" class="w-full">
+                    <mat-label>Country*</mat-label>
+                    <mat-select [(ngModel)]="form.country" name="country" required>
+                        <mat-option value="MZ">Mozambique</mat-option>
+                        <mat-option value="ZA">South Africa</mat-option>
+                        <mat-option value="ZW">Zimbabwe</mat-option>
+                        <mat-option value="PT">Portugal</mat-option>
+                        <mat-option value="BR">Brazil</mat-option>
+                    </mat-select>
+                    <mat-icon matPrefix>public</mat-icon>
+                </mat-form-field>
+
+                <!-- Description -->
+                <mat-form-field appearance="outline" class="w-full">
+                    <mat-label>Description</mat-label>
+                    <textarea
+                        matInput
+                        [(ngModel)]="form.description"
+                        name="description"
+                        rows="3"
+                        placeholder="Describe the location..."
+                    ></textarea>
+                    <mat-icon matPrefix>description</mat-icon>
+                </mat-form-field>
+
+                <!-- Contact Information -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Phone -->
+                    <mat-form-field appearance="outline" class="w-full">
+                        <mat-label>Phone</mat-label>
+                        <input
+                            matInput
+                            [(ngModel)]="form.phone"
+                            name="phone"
+                            type="tel"
+                            placeholder="+258 21 123456"
+                        />
+                        <mat-icon matPrefix>phone</mat-icon>
+                    </mat-form-field>
+
+                    <!-- Email -->
+                    <mat-form-field appearance="outline" class="w-full">
+                        <mat-label>Email</mat-label>
+                        <input
+                            matInput
+                            [(ngModel)]="form.email"
+                            name="email"
+                            type="email"
+                            placeholder="location@example.com"
+                        />
+                        <mat-icon matPrefix>email</mat-icon>
+                    </mat-form-field>
+                </div>
+
+                <!-- Max Capacity -->
+                <mat-form-field appearance="outline" class="w-full">
+                    <mat-label>Max Capacity</mat-label>
+                    <input
+                        matInput
+                        [(ngModel)]="form.max_capacity"
+                        name="max_capacity"
+                        type="number"
+                        min="1"
+                        placeholder="Optional"
+                    />
+                    <mat-icon matPrefix>people</mat-icon>
+                    <mat-hint>Maximum number of people the location can accommodate</mat-hint>
+                </mat-form-field>
+
+                <!-- Checkbox -->
+                <div class="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
+                    <mat-checkbox
+                        [(ngModel)]="form.is_active"
+                        name="is_active"
+                        color="primary"
+                    >
+                        <span class="ml-2">Active Location</span>
+                    </mat-checkbox>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-col sm:flex-row gap-4 pt-4">
+                    <button
+                        type="button"
+                        mat-stroked-button
+                        routerLink="/locations"
+                        class="flex-1"
+                    >
+                        <mat-icon>cancel</mat-icon>
+                        <span class="ml-2">Cancel</span>
+                    </button>
+
+                    <button
+                        type="submit"
+                        mat-flat-button
+                        color="primary"
+                        [disabled]="loading || !isFormValid() || !form.latitude || !form.longitude"
+                        class="flex-1 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 hover:from-blue-700 hover:via-purple-700 hover:to-pink-700 transition-all shadow-lg hover:shadow-xl"
+                    >
+                        <span *ngIf="loading" class="inline-flex items-center">
+                            <mat-spinner
+                                diameter="16"
+                                mode="indeterminate"
+                                class="inline-block mr-2"
+                            ></mat-spinner>
+                            <span>Saving...</span>
+                        </span>
+                        <span *ngIf="!loading" class="inline-flex items-center">
+                            <mat-icon>save</mat-icon>
+                            <span class="ml-2">Create Location</span>
+                        </span>
+                    </button>
+                </div>
+            </form>
+        </mat-card>
+    </div>
+</div>
+
