@@ -56,6 +56,10 @@ export class StaffService {
         });
     }
 
+    getDefaultWorkingHours(id: number): Observable<any> {
+        return this.http.get<any>(`${this.apiUrl}/staff/${id}/default-working-hours`);
+    }
+
     updateSchedule(id: number, data: any): Observable<any> {
         return this.http.post<any>(`${this.apiUrl}/staff/${id}/schedule`, data);
     }
@@ -128,5 +132,9 @@ export class StaffService {
 
     getStats(id: number): Observable<any> {
         return this.http.get<any>(`${this.apiUrl}/staff/${id}/stats`);
+    }
+
+    checkAvailability(id: number, data: { start_time: string; duration: number; service_id?: number }): Observable<any> {
+        return this.http.post<any>(`${this.apiUrl}/staff/${id}/check-availability`, data);
     }
 }

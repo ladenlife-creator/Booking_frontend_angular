@@ -117,6 +117,20 @@ export const appRoutes: Route[] = [
                             ).then((m) => m.BookingListComponent),
                     },
                     {
+                        path: 'select-staff',
+                        loadComponent: () =>
+                            import(
+                                './modules/booking/select-staff/booking-select-staff.component'
+                            ).then((m) => m.BookingSelectStaffComponent),
+                    },
+                    {
+                        path: 'select-time',
+                        loadComponent: () =>
+                            import(
+                                './modules/booking/select-time/booking-select-time.component'
+                            ).then((m) => m.BookingSelectTimeComponent),
+                    },
+                    {
                         path: 'create',
                         loadComponent: () =>
                             import(

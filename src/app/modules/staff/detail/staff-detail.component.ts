@@ -82,12 +82,17 @@ export class StaffDetailComponent implements OnInit {
                 
                 // Load bookings if available
                 if (this.staff && (this.staff as any).bookings) {
-                    this.bookingsDataSource.data = (this.staff as any).bookings || [];
+                    const bookings = Array.isArray((this.staff as any).bookings) 
+                        ? (this.staff as any).bookings 
+                        : [];
+                    this.bookingsDataSource.data = bookings;
                     setTimeout(() => {
                         if (this.bookingsPaginator) {
                             this.bookingsDataSource.paginator = this.bookingsPaginator;
                         }
                     });
+                } else {
+                    this.bookingsDataSource.data = [];
                 }
                 
                 this.loading = false;
@@ -97,31 +102,31 @@ export class StaffDetailComponent implements OnInit {
                 
                 // Handle specific error cases
                 if (error.status === 403 && error.error?.code === 'UNAUTHORIZED_ROLE') {
-                    // Redirect to staff list if access denied
-                    this.snackBar.open('Access denied. Redirecting to staff list...', 'Close', {
-                        duration: 2000,
-                        panelClass: ['error-snackbar'],
-                    });
-                    setTimeout(() => {
-                        this.router.navigate(['/staff']);
-                    }, 1000);
+                    this.error = 'Access denied: Your user role does not have permission to view this staff member.';
+                    // Don't redirect to avoid infinite loop if staff list also has 403
+                    this.loading = false;
                     return;
                 } else if (error.status === 401) {
                     this.error = 'Unauthorized: Please log in to access staff information.';
                 } else if (error.status === 404) {
-                    // Redirect to staff list if not found
-                    this.snackBar.open('Staff member not found. Redirecting...', 'Close', {
-                        duration: 2000,
-                        panelClass: ['error-snackbar'],
-                    });
-                    setTimeout(() => {
-                        this.router.navigate(['/staff']);
-                    }, 1000);
+                    this.error = 'Staff member not found.';
+                    // Only redirect if not already on staff list
+                    if (!this.router.url.includes('/staff') || this.router.url.includes('/staff/')) {
+                        this.snackBar.open('Staff member not found. Redirecting...', 'Close', {
+                            duration: 2000,
+                            panelClass: ['error-snackbar'],
+                        });
+                        setTimeout(() => {
+                            this.router.navigate(['/staff']);
+                        }, 1000);
+                    }
+                    this.loading = false;
                     return;
                 } else {
                     this.error = error.error?.message || error.error?.error || 'Failed to load staff details';
                 }
                 
+                // Always set loading to false
                 this.loading = false;
             },
         });
@@ -224,15 +229,33 @@ export class StaffDetailComponent implements OnInit {
         return this.staff ? (this.staff as any).max_bookings_per_day : null;
     }
 
-    getBookingStatusColor(status: string): string {
+    getBookingStatusColor(status: any): string {
+        // Handle both enum string and object with slug/name
+        let statusValue = status;
+        if (typeof status === 'object' && status !== null) {
+            statusValue = status.slug || status.name || status;
+        }
+        if (typeof statusValue !== 'string') {
+            statusValue = String(statusValue);
+        }
+        
         const colors: { [key: string]: string } = {
             pending: 'warn',
             confirmed: 'primary',
             completed: 'accent',
             cancelled: 'default',
             no_show: 'warn',
+            rescheduled: 'accent',
         };
-        return colors[status?.toLowerCase()] || 'default';
+        return colors[statusValue.toLowerCase()] || 'default';
+    }
+
+    getBookingStatusName(status: any): string {
+        if (!status) return 'Unknown';
+        if (typeof status === 'object' && status !== null) {
+            return status.name || status.slug || String(status);
+        }
+        return String(status);
     }
 
     toggleStaffStatus(): void {

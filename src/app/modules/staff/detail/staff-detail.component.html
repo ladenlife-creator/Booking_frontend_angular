@@ -311,7 +311,7 @@
                         <ng-container matColumnDef="booking_date">
                             <th mat-header-cell *matHeaderCellDef>Date</th>
                             <td mat-cell *matCellDef="let booking">
-                                {{ booking.booking_date | date:'shortDate' }}
+                                {{ (booking.booking_date || booking.start_time) | date:'shortDate' }}
                             </td>
                         </ng-container>
 
@@ -327,8 +327,8 @@
                         <ng-container matColumnDef="status">
                             <th mat-header-cell *matHeaderCellDef>Status</th>
                             <td mat-cell *matCellDef="let booking">
-                                <mat-chip [color]="getBookingStatusColor(booking.status?.slug || booking.status)">
-                                    {{ booking.status?.name || booking.status | titlecase }}
+                                <mat-chip [color]="getBookingStatusColor(booking.status)">
+                                    {{ getBookingStatusName(booking.status) | titlecase }}
                                 </mat-chip>
                             </td>
                         </ng-container>

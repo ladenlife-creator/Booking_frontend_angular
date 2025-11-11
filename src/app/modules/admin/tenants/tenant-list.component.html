@@ -1,45 +1,58 @@
-<div class="flex flex-col w-full">
-  <!-- Header -->
-  <div class="flex items-center justify-between p-6 border-b">
-    <div>
-      <h2 class="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">
-        Tenants
-      </h2>
-      <p class="text-gray-600 dark:text-gray-400">Manage all tenants in the system</p>
+<div class="tenant-list-page">
+  <!-- Tenant Header Section in Blue -->
+  <div class="tenant-header-section">
+    <div class="tenant-header-container">
+      <div class="tenant-header-content">
+        <h2>Tenants</h2>
+        <p>Gerencie todos os tenants do sistema</p>
+      </div>
+      <div class="tenant-header-actions">
+        <button 
+          mat-icon-button 
+          [matMenuTriggerFor]="filterMenu"
+          class="filter-button"
+          matTooltip="Filtros">
+          <mat-icon>filter_list</mat-icon>
+        </button>
+        <mat-menu #filterMenu="matMenu" class="filter-menu">
+          <div class="p-4 flex flex-col gap-4 min-w-80">
+            <mat-form-field class="w-full">
+              <mat-label>Pesquisar</mat-label>
+              <input
+                matInput
+                (keyup)="applyFilter($event)"
+                placeholder="Pesquisar tenants..."
+              />
+              <mat-icon matPrefix>search</mat-icon>
+            </mat-form-field>
+          </div>
+        </mat-menu>
+
+        <button
+          mat-flat-button
+          color="primary"
+          [routerLink]="['/admin/tenants/create']"
+          class="new-tenant-button">
+          <mat-icon>add</mat-icon>
+          <span>Novo Tenant</span>
+        </button>
+      </div>
     </div>
-    <button
-      mat-flat-button
-      color="primary"
-      [routerLink]="['/admin/tenants/create']"
-    >
-      <mat-icon>add</mat-icon>
-      <span class="ml-2">New Tenant</span>
-    </button>
   </div>
 
-  <!-- Content -->
-  <div class="flex flex-col flex-auto p-6">
-    <!-- Filters -->
-    <div class="flex items-center gap-4 mb-6">
-      <mat-form-field class="flex-auto">
-        <mat-label>Search</mat-label>
-        <input
-          matInput
-          (keyup)="applyFilter($event)"
-          placeholder="Search tenants..."
-        />
-        <mat-icon matPrefix>search</mat-icon>
-      </mat-form-field>
+  <!-- Location Bar -->
+  <app-location-bar></app-location-bar>
+
+  <div class="main-content">
+    <!-- Loading State -->
+    <div class="loading" *ngIf="loading">
+      <div class="spinner-large"></div>
+      <span>Carregando tenants...</span>
     </div>
 
-    <!-- Loading -->
-    <div *ngIf="loading" class="flex items-center justify-center py-12">
-      <mat-spinner diameter="40"></mat-spinner>
-      <span class="ml-4 text-gray-600 dark:text-gray-400">Loading tenants...</span>
-    </div>
-
-    <!-- Table -->
-    <div *ngIf="!loading" class="mat-elevation-z2 rounded overflow-hidden">
+    <div class="content-wrapper" *ngIf="!loading">
+      <!-- Table -->
+      <div class="mat-elevation-z2 rounded overflow-hidden">
       <table mat-table [dataSource]="dataSource" matSort>
         <!-- Name Column -->
         <ng-container matColumnDef="name">
@@ -217,18 +230,19 @@
       ></mat-paginator>
     </div>
 
-    <!-- Empty State -->
-    <div *ngIf="!loading && dataSource.data.length === 0" class="text-center py-12">
-      <mat-icon class="text-6xl text-gray-300 mb-4">domain</mat-icon>
-      <h3 class="text-lg font-medium text-gray-900 dark:text-gray-200 mb-2">No tenants found</h3>
-      <p class="text-gray-500 dark:text-gray-400 mb-4">Start by creating your first tenant</p>
-      <button 
-        mat-raised-button 
-        color="primary" 
-        [routerLink]="['/admin/tenants/create']">
-        <mat-icon>add</mat-icon>
-        New Tenant
-      </button>
+      <!-- Empty State -->
+      <div class="empty-state" *ngIf="dataSource.data.length === 0">
+        <span class="material-icons">domain</span>
+        <p>Nenhum tenant encontrado. Por favor, crie um tenant primeiro.</p>
+        <button
+          mat-flat-button
+          color="primary"
+          [routerLink]="['/admin/tenants/create']"
+          class="create-button">
+          <mat-icon>add</mat-icon>
+          <span>Criar Primeiro Tenant</span>
+        </button>
+      </div>
     </div>
   </div>
 </div>

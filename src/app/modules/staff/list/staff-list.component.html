@@ -1,0 +1,270 @@
+<div class="staff-list-page">
+  <!-- Staff Header Section in Blue -->
+  <div class="staff-header-section">
+    <div class="staff-header-container">
+      <div class="staff-header-content">
+        <h2>Funcionários</h2>
+        <p>Gerencie todos os seus funcionários</p>
+      </div>
+      <div class="staff-header-actions">
+        <button 
+          mat-icon-button 
+          [matMenuTriggerFor]="filterMenu"
+          class="filter-button"
+          matTooltip="Filtros">
+          <mat-icon>filter_list</mat-icon>
+        </button>
+        <mat-menu #filterMenu="matMenu" class="filter-menu">
+          <div class="p-4 flex flex-col gap-4 min-w-80">
+            <mat-form-field class="w-full">
+              <mat-label>Pesquisar</mat-label>
+              <input
+                matInput
+                (keyup)="applyFilter($event)"
+                placeholder="Pesquisar funcionários..."
+              />
+              <mat-icon matPrefix>search</mat-icon>
+            </mat-form-field>
+          </div>
+        </mat-menu>
+
+        <button
+          mat-flat-button
+          color="primary"
+          [routerLink]="['/staff/create']"
+          class="new-staff-button">
+          <mat-icon>add</mat-icon>
+          <span>Novo Funcionário</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Location Bar -->
+  <app-location-bar></app-location-bar>
+
+  <div class="main-content">
+    <!-- Loading State -->
+    <div class="loading" *ngIf="loading">
+      <div class="spinner-large"></div>
+      <span>Carregando funcionários...</span>
+    </div>
+
+    <div class="content-wrapper" *ngIf="!loading">
+      <!-- Error State -->
+      <div class="error-state" *ngIf="errorMessage">
+        <span class="material-icons">error_outline</span>
+        <h3>{{ errorMessage }}</h3>
+        <p>{{ errorDetails }}</p>
+        <button 
+          mat-stroked-button 
+          (click)="loadStaff()"
+          class="retry-button">
+          <mat-icon>refresh</mat-icon>
+          <span>Tentar Novamente</span>
+        </button>
+      </div>
+
+      <!-- Table -->
+      <div class="mat-elevation-z2 rounded overflow-hidden" *ngIf="!errorMessage">
+        <table mat-table [dataSource]="dataSource" matSort>
+          <!-- Name Column -->
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>
+              Nome
+            </th>
+            <td mat-cell *matCellDef="let staff">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-full flex items-center justify-center font-semibold">
+                  {{ getInitials(staff) }}
+                </div>
+                <div>
+                  <div class="font-medium">{{ staff.user?.name || staff.name || 'N/A' }}</div>
+                  <div class="text-sm text-gray-500">{{ staff.title || 'Sem título' }}</div>
+                </div>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Title Column -->
+          <ng-container matColumnDef="title">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>
+              Título
+            </th>
+            <td mat-cell *matCellDef="let staff">
+              <div class="font-medium">{{ staff.title || '-' }}</div>
+              <div *ngIf="staff.bio" class="text-xs text-gray-500 truncate max-w-xs" [matTooltip]="staff.bio">
+                {{ staff.bio }}
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Email Column -->
+          <ng-container matColumnDef="email">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>
+              Email
+            </th>
+            <td mat-cell *matCellDef="let staff">
+              <div>{{ staff.user?.identifier || staff.email || 'N/A' }}</div>
+              <div *ngIf="staff.user?.phone || staff.phone" class="text-xs text-gray-500">
+                {{ staff.user?.phone || staff.phone }}
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Employee ID Column -->
+          <ng-container matColumnDef="employee_id">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>
+              ID do Funcionário
+            </th>
+            <td mat-cell *matCellDef="let staff">
+              <span class="font-mono text-sm">{{ staff.employee_id || '-' }}</span>
+              <div *ngIf="staff.hire_date" class="text-xs text-gray-500">
+                Contratado: {{ staff.hire_date | date:'shortDate' }}
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Hourly Rate Column -->
+          <ng-container matColumnDef="hourly_rate">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>
+              Taxas
+            </th>
+            <td mat-cell *matCellDef="let staff">
+              <div *ngIf="staff.hourly_rate" class="text-sm">
+                <span class="font-medium">{{ staff.hourly_rate | currency }}</span>/hr
+              </div>
+              <div *ngIf="staff.commission_rate" class="text-xs text-gray-500">
+                Comissão: {{ staff.commission_rate }}%
+              </div>
+              <div *ngIf="!staff.hourly_rate && !staff.commission_rate" class="text-sm text-gray-400">
+                -
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Specialties Column -->
+          <ng-container matColumnDef="specialties">
+            <th mat-header-cell *matHeaderCellDef>
+              Especialidades
+            </th>
+            <td mat-cell *matCellDef="let staff">
+              <div *ngIf="staff.specialties && getSpecialties(staff.specialties).length > 0" class="flex flex-wrap gap-1">
+                <mat-chip *ngFor="let specialty of getSpecialties(staff.specialties).slice(0, 2)" class="text-xs">
+                  {{ specialty }}
+                </mat-chip>
+                <span *ngIf="getSpecialties(staff.specialties).length > 2" class="text-xs text-gray-500">
+                  +{{ getSpecialties(staff.specialties).length - 2 }} mais
+                </span>
+              </div>
+              <div *ngIf="staff.certifications && getCertifications(staff.certifications).length > 0" class="text-xs text-gray-500 mt-1">
+                {{ getCertifications(staff.certifications).length }} certificado(s)
+              </div>
+              <span *ngIf="(!staff.specialties || getSpecialties(staff.specialties).length === 0) && (!staff.certifications || getCertifications(staff.certifications).length === 0)" class="text-sm text-gray-400">
+                -
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Status Column -->
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>
+              Status
+            </th>
+            <td mat-cell *matCellDef="let staff">
+              <mat-chip [color]="getStatusColor(staff.is_active)">
+                {{ staff.is_active ? 'Ativo' : 'Inativo' }}
+              </mat-chip>
+              <mat-chip *ngIf="staff.is_bookable" color="accent" class="ml-2">
+                Disponível
+              </mat-chip>
+            </td>
+          </ng-container>
+
+          <!-- Services Column -->
+          <ng-container matColumnDef="services">
+            <th mat-header-cell *matHeaderCellDef>
+              Serviços
+            </th>
+            <td mat-cell *matCellDef="let staff">
+              <span *ngIf="staff.services && staff.services.length > 0" class="text-sm text-gray-600">
+                {{ staff.services.length }} serviço(s)
+              </span>
+              <span *ngIf="!staff.services || staff.services.length === 0" class="text-sm text-gray-400">
+                Sem serviços
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Actions Column -->
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef>Ações</th>
+            <td mat-cell *matCellDef="let staff" (click)="$event.stopPropagation()">
+              <button
+                mat-icon-button
+                [matMenuTriggerFor]="menu"
+                matTooltip="Ações"
+              >
+                <mat-icon>more_vert</mat-icon>
+              </button>
+              <mat-menu #menu="matMenu">
+                <button
+                  mat-menu-item
+                  [routerLink]="['/staff', staff.id]"
+                >
+                  <mat-icon>visibility</mat-icon>
+                  <span>Ver</span>
+                </button>
+                <button
+                  mat-menu-item
+                  [routerLink]="['/staff', staff.id, 'edit']"
+                >
+                  <mat-icon>edit</mat-icon>
+                  <span>Editar</span>
+                </button>
+                <mat-divider></mat-divider>
+                <button
+                  mat-menu-item
+                  (click)="deleteStaff(staff.id)"
+                  class="text-red-600"
+                >
+                  <mat-icon>delete</mat-icon>
+                  <span>Excluir</span>
+                </button>
+              </mat-menu>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr
+            mat-row
+            *matRowDef="let row; columns: displayedColumns"
+            class="hover:bg-gray-50 cursor-pointer"
+            (click)="viewStaffDetail(row.id)"
+            style="cursor: pointer;"
+          ></tr>
+        </table>
+
+        <mat-paginator
+          [pageSizeOptions]="[10, 25, 50, 100]"
+          showFirstLastButtons
+        ></mat-paginator>
+      </div>
+
+      <!-- Empty State -->
+      <div class="empty-state" *ngIf="!errorMessage && dataSource.data.length === 0">
+        <span class="material-icons">people</span>
+        <p>Nenhum funcionário encontrado. Por favor, crie um funcionário primeiro.</p>
+        <button
+          mat-flat-button
+          color="primary"
+          [routerLink]="['/staff/create']"
+          class="create-button">
+          <mat-icon>person_add</mat-icon>
+          <span>Criar Primeiro Funcionário</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+

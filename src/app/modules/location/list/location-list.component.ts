@@ -18,6 +18,7 @@ import { FormsModule } from '@angular/forms';
 import { GoogleMapsModule } from '@angular/google-maps';
 import { LocationService } from '../../../core/services/location.service';
 import { Location } from '../../../core/models';
+import { LocationBarComponent } from '../../../../../../components/location-bar/location-bar.component';
 
 @Component({
     selector: 'app-location-list',
@@ -40,6 +41,7 @@ import { Location } from '../../../core/models';
         MatTabsModule,
         FormsModule,
         GoogleMapsModule,
+        LocationBarComponent,
     ],
     templateUrl: './location-list.component.html',
     styleUrls: ['./location-list.component.scss'],

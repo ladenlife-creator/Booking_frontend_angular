@@ -14,6 +14,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDividerModule } from '@angular/material/divider';
 import { AdminService } from '../../../core/services/admin.service';
+import { LocationBarComponent } from '../../../../../../components/location-bar/location-bar.component';
 
 @Component({
   selector: 'app-tenant-list',
@@ -32,7 +33,8 @@ import { AdminService } from '../../../core/services/admin.service';
     MatMenuModule,
     MatTooltipModule,
     MatProgressSpinnerModule,
-    MatDividerModule
+    MatDividerModule,
+    LocationBarComponent
   ],
   templateUrl: './tenant-list.component.html',
   styleUrls: ['./tenant-list.component.scss']

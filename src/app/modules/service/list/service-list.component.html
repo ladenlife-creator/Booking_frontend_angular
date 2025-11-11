@@ -1,201 +1,89 @@
-<div class="flex flex-col w-full">
-    <!-- Header -->
-    <div class="p-6 border-b">
-        <!-- Title and Button Row -->
-        <div class="flex items-center justify-between">
-            <div>
-                <h2 class="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
-                    Services
-                </h2>
-                <p class="text-gray-600 dark:text-gray-400 mt-2">Manage all your services</p>
-            </div>
-            <div class="flex items-center gap-3">
-                <button
-                    mat-flat-button
-                    [matMenuTriggerFor]="filterMenu"
-                    class="border border-gray-300 dark:border-gray-600"
-                >
-                    <mat-icon>filter_list</mat-icon>
-                    <span class="ml-2">Filter</span>
-                </button>
-                <mat-menu #filterMenu="matMenu" class="filter-menu">
-                    <div class="p-4 flex flex-col gap-4 min-w-80">
-                        <mat-form-field class="w-full">
-                            <mat-label>Search</mat-label>
-                            <input
-                                matInput
-                                (keyup)="applyFilter($event)"
-                                placeholder="Search services..."
-                            />
-                            <mat-icon matPrefix>search</mat-icon>
-                        </mat-form-field>
+<div class="service-list-page">
+  <!-- Service Header Section in Blue -->
+  <div class="service-header-section">
+    <div class="service-header-container">
+      <div class="service-header-content">
+        <h2>Selecione um Serviço</h2>
+        <p>Escolha o serviço que deseja agendar</p>
+      </div>
+      <div class="service-header-actions">
+        <button 
+          mat-icon-button 
+          [matMenuTriggerFor]="filterMenu"
+          class="filter-button"
+          matTooltip="Filtros">
+          <mat-icon>filter_list</mat-icon>
+        </button>
+        <mat-menu #filterMenu="matMenu" class="filter-menu">
+          <div class="p-4 flex flex-col gap-4 min-w-80">
+            <mat-form-field class="w-full">
+              <mat-label>Pesquisar</mat-label>
+              <input
+                matInput
+                (keyup)="applyFilter($event)"
+                placeholder="Pesquisar serviços..."
+              />
+              <mat-icon matPrefix>search</mat-icon>
+            </mat-form-field>
 
-                        <mat-form-field class="w-full">
-                            <mat-label>Status</mat-label>
-                            <mat-select [(value)]="selectedStatus" (selectionChange)="onStatusChange($event.value)">
-                                <mat-option value="">All</mat-option>
-                                <mat-option value="active">Active</mat-option>
-                                <mat-option value="inactive">Inactive</mat-option>
-                            </mat-select>
-                        </mat-form-field>
-                    </div>
-                </mat-menu>
+            <mat-form-field class="w-full">
+              <mat-label>Status</mat-label>
+              <mat-select [(value)]="selectedStatus" (selectionChange)="onStatusChange($event.value)">
+                <mat-option value="">Todos</mat-option>
+                <mat-option value="active">Ativo</mat-option>
+                <mat-option value="inactive">Inativo</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+        </mat-menu>
 
-                <button
-                    mat-flat-button
-                    color="primary"
-                    [routerLink]="['/services/create']"
-                >
-                    <mat-icon>add</mat-icon>
-                    <span class="ml-2">New Service</span>
-                </button>
-            </div>
-        </div>
+        <button
+          mat-flat-button
+          color="primary"
+          [routerLink]="['/services/create']"
+          class="new-service-button">
+          <mat-icon>add</mat-icon>
+          <span>Novo Serviço</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Location Bar -->
+  <app-location-bar></app-location-bar>
+
+  <div class="main-content">
+    <!-- Loading State -->
+    <div class="loading" *ngIf="loading">
+      <div class="spinner-large"></div>
+      <span>Carregando serviços...</span>
     </div>
 
-    <!-- Content -->
-    <div class="flex flex-col flex-auto p-6">
-        <!-- Loading Indicator -->
-        <div *ngIf="loading" class="flex justify-center items-center py-12">
-            <mat-icon class="animate-spin">refresh</mat-icon>
-            <span class="ml-2">Loading services...</span>
-        </div>
+    <div class="content-wrapper" *ngIf="!loading">
 
-        <!-- Table -->
-        <div *ngIf="!loading" class="mat-elevation-z2 rounded overflow-hidden">
-            <table mat-table [dataSource]="dataSource" matSort>
-                <!-- Name Column -->
-                <ng-container matColumnDef="name">
-                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                        Name
-                    </th>
-                    <td mat-cell *matCellDef="let service">
-                        <div class="flex flex-col">
-                            <span class="font-medium">{{ service.name }}</span>
-                            <span *ngIf="service.description" class="text-sm text-gray-500 truncate max-w-xs">
-                                {{ service.description }}
-                            </span>
-                        </div>
-                    </td>
-                </ng-container>
+      <!-- Services Grid -->
+      <div class="services-grid" *ngIf="services.length > 0 && viewMode === 'cards'">
+        <app-service-card
+          *ngFor="let service of services"
+          [service]="convertToServiceCard(service)"
+          [selected]="false"
+          (serviceClick)="navigateToService($event)">
+        </app-service-card>
+      </div>
 
-                <!-- Category Column -->
-                <ng-container matColumnDef="category">
-                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                        Category
-                    </th>
-                    <td mat-cell *matCellDef="let service">
-                        <span *ngIf="service.category; else noCategory">
-                            {{ service.category.name }}
-                        </span>
-                        <ng-template #noCategory>
-                            <span class="text-gray-400">—</span>
-                        </ng-template>
-                    </td>
-                </ng-container>
-
-                <!-- Duration Column -->
-                <ng-container matColumnDef="duration">
-                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                        Duration
-                    </th>
-                    <td mat-cell *matCellDef="let service">
-                        {{ formatDuration(service.duration) }}
-                    </td>
-                </ng-container>
-
-                <!-- Price Column -->
-                <ng-container matColumnDef="price">
-                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                        Price
-                    </th>
-                    <td mat-cell *matCellDef="let service">
-                        {{ service.price | currency }}
-                    </td>
-                </ng-container>
-
-                <!-- Status Column -->
-                <ng-container matColumnDef="status">
-                    <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                        Status
-                    </th>
-                    <td mat-cell *matCellDef="let service">
-                        <mat-chip [color]="getStatusColor(service.is_active)">
-                            {{ getStatusText(service.is_active) }}
-                        </mat-chip>
-                    </td>
-                </ng-container>
-
-                <!-- Actions Column -->
-                <ng-container matColumnDef="actions">
-                    <th mat-header-cell *matHeaderCellDef>Actions</th>
-                    <td mat-cell *matCellDef="let service" (click)="$event.stopPropagation()">
-                        <button
-                            mat-icon-button
-                            [matMenuTriggerFor]="menu"
-                            matTooltip="Actions"
-                        >
-                            <mat-icon>more_vert</mat-icon>
-                        </button>
-                        <mat-menu #menu="matMenu">
-                            <button
-                                mat-menu-item
-                                [routerLink]="['/services', service.id]"
-                            >
-                                <mat-icon>visibility</mat-icon>
-                                <span>View</span>
-                            </button>
-                            <button
-                                mat-menu-item
-                                [routerLink]="['/services', service.id]"
-                            >
-                                <mat-icon>edit</mat-icon>
-                                <span>Edit</span>
-                            </button>
-                            <button
-                                mat-menu-item
-                                (click)="toggleServiceStatus(service.id, service.is_active)"
-                            >
-                                <mat-icon>{{ service.is_active ? 'toggle_on' : 'toggle_off' }}</mat-icon>
-                                <span>{{ service.is_active ? 'Deactivate' : 'Activate' }}</span>
-                            </button>
-                            <mat-divider></mat-divider>
-                            <button
-                                mat-menu-item
-                                (click)="deleteService(service.id)"
-                                class="text-red-600"
-                            >
-                                <mat-icon>delete</mat-icon>
-                                <span>Delete</span>
-                            </button>
-                        </mat-menu>
-                    </td>
-                </ng-container>
-
-                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-                <tr
-                    mat-row
-                    *matRowDef="let row; columns: displayedColumns"
-                    class="hover:bg-gray-50 cursor-pointer"
-                    [routerLink]="['/services', row.id]"
-                    style="cursor: pointer;"
-                ></tr>
-
-                <!-- No data row -->
-                <tr class="mat-row" *matNoDataRow>
-                    <td class="mat-cell" [attr.colspan]="displayedColumns.length">
-                        <div class="flex justify-center items-center py-8">
-                            <span class="text-gray-500">No services found</span>
-                        </div>
-                    </td>
-                </tr>
-            </table>
-
-            <mat-paginator
-                [pageSizeOptions]="[10, 25, 50, 100]"
-                showFirstLastButtons
-            ></mat-paginator>
-        </div>
+      <!-- Empty State -->
+      <div class="empty-state" *ngIf="services.length === 0">
+        <span class="material-icons">room_service</span>
+        <p>Nenhum serviço disponível. Por favor, crie um serviço primeiro.</p>
+        <button
+          mat-flat-button
+          color="primary"
+          [routerLink]="['/services/create']"
+          class="create-button">
+          <mat-icon>add</mat-icon>
+          <span>Criar Primeiro Serviço</span>
+        </button>
+      </div>
     </div>
+  </div>
 </div>
-

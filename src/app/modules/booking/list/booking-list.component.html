@@ -1,61 +1,66 @@
-<div class="flex flex-col w-full">
-    <!-- Header -->
-    <div class="p-6 border-b">
-        <!-- Title and Button Row -->
-        <div class="flex items-center justify-between">
-            <div>
-                <h2 class="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
-                    Bookings
-                </h2>
-                <p class="text-gray-600 dark:text-gray-400 mt-2">Manage all your bookings</p>
-            </div>
-            <div class="flex items-center gap-3">
-                <button
-                    mat-flat-button
-                    [matMenuTriggerFor]="filterMenu"
-                    class="border border-gray-300 dark:border-gray-600"
-                >
-                    <mat-icon>filter_list</mat-icon>
-                    <span class="ml-2">Filter</span>
-                </button>
-                <mat-menu #filterMenu="matMenu" class="filter-menu">
-                    <div class="p-4 flex flex-col gap-4 min-w-80">
-                        <mat-form-field class="w-full">
-                            <mat-label>Search</mat-label>
-                            <input
-                                matInput
-                                (keyup)="applyFilter($event)"
-                                placeholder="Search bookings..."
-                            />
-                            <mat-icon matPrefix>search</mat-icon>
-                        </mat-form-field>
+<div class="booking-list-page">
+  <!-- Booking Header Section in Blue -->
+  <div class="booking-header-section">
+    <div class="booking-header-container">
+      <div class="booking-header-content">
+        <h2>Reservas</h2>
+        <p>Gerencie todas as suas reservas</p>
+      </div>
+      <div class="booking-header-actions">
+        <button 
+          mat-icon-button 
+          [matMenuTriggerFor]="filterMenu"
+          class="filter-button"
+          matTooltip="Filtros">
+          <mat-icon>filter_list</mat-icon>
+        </button>
+        <mat-menu #filterMenu="matMenu" class="filter-menu">
+          <div class="p-4 flex flex-col gap-4 min-w-80">
+            <mat-form-field class="w-full">
+              <mat-label>Pesquisar</mat-label>
+              <input
+                matInput
+                (keyup)="applyFilter($event)"
+                placeholder="Pesquisar reservas..."
+              />
+              <mat-icon matPrefix>search</mat-icon>
+            </mat-form-field>
 
-                        <mat-form-field class="w-full">
-                            <mat-label>Status</mat-label>
-                            <mat-select [(value)]="selectedStatus" (selectionChange)="onStatusChange($event.value)">
-                                <mat-option value="">All</mat-option>
-                                <mat-option *ngFor="let status of statuses" [value]="status">
-                                    {{ status }}
-                                </mat-option>
-                            </mat-select>
-                        </mat-form-field>
-                    </div>
-                </mat-menu>
+            <mat-form-field class="w-full">
+              <mat-label>Status</mat-label>
+              <mat-select [(value)]="selectedStatus" (selectionChange)="onStatusChange($event.value)">
+                <mat-option value="">Todos</mat-option>
+                <mat-option *ngFor="let status of statuses" [value]="status">
+                  {{ status }}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+        </mat-menu>
 
-                <button
-                    mat-flat-button
-                    color="primary"
-                    [routerLink]="['/bookings/create']"
-                >
-                    <mat-icon>add</mat-icon>
-                    <span class="ml-2">New Booking</span>
-                </button>
-            </div>
-        </div>
+        <button
+          mat-flat-button
+          color="primary"
+          [routerLink]="['/bookings/create']"
+          class="new-booking-button">
+          <mat-icon>add</mat-icon>
+          <span>Nova Reserva</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Location Bar -->
+  <app-location-bar></app-location-bar>
+
+  <div class="main-content">
+    <!-- Loading State -->
+    <div class="loading" *ngIf="loading">
+      <div class="spinner-large"></div>
+      <span>Carregando reservas...</span>
     </div>
 
-    <!-- Content -->
-    <div class="flex flex-col flex-auto p-6">
+    <div class="content-wrapper" *ngIf="!loading">
 
         <!-- Table -->
         <div class="mat-elevation-z2 rounded overflow-hidden">
@@ -226,4 +231,5 @@
             ></mat-paginator>
         </div>
     </div>
+  </div>
 </div>

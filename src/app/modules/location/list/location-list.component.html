@@ -1,88 +1,87 @@
-<div class="flex flex-col w-full">
-    <!-- Header -->
-    <div class="p-6 border-b">
-        <!-- Title and Button Row -->
-        <div class="flex items-center justify-between">
-            <div>
-                <h2 class="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
-                    Locations
-                </h2>
-                <p class="text-gray-600 dark:text-gray-400 mt-2">Manage all your locations</p>
-            </div>
-            <div class="flex items-center gap-3">
-                <button
-                    mat-flat-button
-                    [matMenuTriggerFor]="filterMenu"
-                    class="border border-gray-300 dark:border-gray-600"
-                >
-                    <mat-icon>filter_list</mat-icon>
-                    <span class="ml-2">Filter</span>
-                </button>
-                <mat-menu #filterMenu="matMenu" class="filter-menu">
-                    <div class="p-4 flex flex-col gap-4 min-w-80">
-                        <mat-form-field class="w-full">
-                            <mat-label>Search</mat-label>
-                            <input
-                                matInput
-                                (keyup)="applyFilter($event)"
-                                placeholder="Search locations..."
-                            />
-                            <mat-icon matPrefix>search</mat-icon>
-                        </mat-form-field>
+<div class="location-list-page">
+  <!-- Location Header Section in Blue -->
+  <div class="location-header-section">
+    <div class="location-header-container">
+      <div class="location-header-content">
+        <h2>Locais</h2>
+        <p>Gerencie todos os seus locais</p>
+      </div>
+      <div class="location-header-actions">
+        <button 
+          mat-icon-button 
+          [matMenuTriggerFor]="filterMenu"
+          class="filter-button"
+          matTooltip="Filtros">
+          <mat-icon>filter_list</mat-icon>
+        </button>
+        <mat-menu #filterMenu="matMenu" class="filter-menu">
+          <div class="p-4 flex flex-col gap-4 min-w-80">
+            <mat-form-field class="w-full">
+              <mat-label>Pesquisar</mat-label>
+              <input
+                matInput
+                (keyup)="applyFilter($event)"
+                placeholder="Pesquisar locais..."
+              />
+              <mat-icon matPrefix>search</mat-icon>
+            </mat-form-field>
 
-                        <mat-form-field class="w-full">
-                            <mat-label>Status</mat-label>
-                            <mat-select [(value)]="selectedStatus" (selectionChange)="onStatusChange($event.value)">
-                                <mat-option value="">All</mat-option>
-                                <mat-option value="active">Active</mat-option>
-                                <mat-option value="inactive">Inactive</mat-option>
-                            </mat-select>
-                        </mat-form-field>
-                    </div>
-                </mat-menu>
+            <mat-form-field class="w-full">
+              <mat-label>Status</mat-label>
+              <mat-select [(value)]="selectedStatus" (selectionChange)="onStatusChange($event.value)">
+                <mat-option value="">Todos</mat-option>
+                <mat-option value="active">Ativo</mat-option>
+                <mat-option value="inactive">Inativo</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+        </mat-menu>
 
-                <button
-                    mat-flat-button
-                    color="primary"
-                    [routerLink]="['/locations/create']"
-                >
-                    <mat-icon>add</mat-icon>
-                    <span class="ml-2">New Location</span>
-                </button>
-            </div>
-        </div>
+        <button
+          mat-flat-button
+          color="primary"
+          [routerLink]="['/locations/create']"
+          class="new-location-button">
+          <mat-icon>add</mat-icon>
+          <span>Novo Local</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Location Bar -->
+  <app-location-bar></app-location-bar>
+
+  <div class="main-content">
+    <!-- Loading State -->
+    <div class="loading" *ngIf="loading">
+      <div class="spinner-large"></div>
+      <span>Carregando locais...</span>
     </div>
 
-    <!-- Content -->
-    <div class="flex flex-col flex-auto p-6">
-        <!-- View Toggle -->
-        <div class="mb-4 flex gap-2">
-            <button
-                mat-button
-                [class.bg-blue-100]="viewMode === 'list'"
-                (click)="viewMode = 'list'"
-            >
-                <mat-icon>list</mat-icon>
-                <span class="ml-2">List</span>
-            </button>
-            <button
-                mat-button
-                [class.bg-blue-100]="viewMode === 'map'"
-                (click)="viewMode = 'map'"
-            >
-                <mat-icon>map</mat-icon>
-                <span class="ml-2">Map</span>
-            </button>
-        </div>
+    <div class="content-wrapper" *ngIf="!loading">
+      <!-- View Toggle -->
+      <div class="view-toggle mb-4">
+        <button
+          mat-button
+          [class.active]="viewMode === 'list'"
+          (click)="viewMode = 'list'"
+          class="view-toggle-button">
+          <mat-icon>list</mat-icon>
+          <span>Lista</span>
+        </button>
+        <button
+          mat-button
+          [class.active]="viewMode === 'map'"
+          (click)="viewMode = 'map'"
+          class="view-toggle-button">
+          <mat-icon>map</mat-icon>
+          <span>Mapa</span>
+        </button>
+      </div>
 
-        <!-- Loading Indicator -->
-        <div *ngIf="loading" class="flex justify-center items-center py-12">
-            <mat-icon class="animate-spin">refresh</mat-icon>
-            <span class="ml-2">Loading locations...</span>
-        </div>
-
-        <!-- List View -->
-        <div *ngIf="!loading && viewMode === 'list'" class="mat-elevation-z2 rounded overflow-hidden">
+      <!-- List View -->
+      <div *ngIf="viewMode === 'list'" class="mat-elevation-z2 rounded overflow-hidden">
             <table mat-table [dataSource]="dataSource" matSort>
                 <!-- Name Column -->
                 <ng-container matColumnDef="name">
@@ -192,8 +191,17 @@
                 <!-- No data row -->
                 <tr class="mat-row" *matNoDataRow>
                     <td class="mat-cell" [attr.colspan]="displayedColumns.length">
-                        <div class="flex justify-center items-center py-8">
-                            <span class="text-gray-500">No locations found</span>
+                        <div class="empty-state">
+                          <span class="material-icons">place</span>
+                          <p>Nenhum local encontrado. Por favor, crie um local primeiro.</p>
+                          <button
+                            mat-flat-button
+                            color="primary"
+                            [routerLink]="['/locations/create']"
+                            class="create-button">
+                            <mat-icon>add</mat-icon>
+                            <span>Criar Primeiro Local</span>
+                          </button>
                         </div>
                     </td>
                 </tr>
@@ -205,8 +213,8 @@
             ></mat-paginator>
         </div>
 
-        <!-- Map View -->
-        <div *ngIf="!loading && viewMode === 'map'" class="mat-elevation-z2 rounded overflow-hidden">
+      <!-- Map View -->
+      <div *ngIf="viewMode === 'map'" class="mat-elevation-z2 rounded overflow-hidden">
             <div class="relative w-full h-[600px] bg-gray-100">
                 <!-- Google Maps API Not Loaded Warning -->
                 <div *ngIf="!googleMapsLoaded" class="absolute inset-0 flex items-center justify-center bg-yellow-50 z-20">
@@ -288,5 +296,6 @@
             </div>
         </div>
     </div>
+  </div>
 </div>
 

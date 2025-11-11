@@ -14,6 +14,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDividerModule } from '@angular/material/divider';
 import { CustomerService } from '../../../core/services/customer.service';
+import { LocationBarComponent } from '../../../../../../components/location-bar/location-bar.component';
 
 @Component({
   selector: 'app-customer-list',
@@ -32,7 +33,8 @@ import { CustomerService } from '../../../core/services/customer.service';
     MatMenuModule,
     MatTooltipModule,
     MatProgressSpinnerModule,
-    MatDividerModule
+    MatDividerModule,
+    LocationBarComponent
   ],
   templateUrl: './customer-list.component.html',
   styleUrls: ['./customer-list.component.scss']

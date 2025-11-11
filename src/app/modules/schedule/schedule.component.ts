@@ -20,6 +20,7 @@ import { BookingService } from '../../core/services/booking.service';
 import { StaffService } from '../../core/services/staff.service';
 import { LocationService } from '../../core/services/location.service';
 import { Booking } from '../../core/models';
+// LocationBarComponent import removed - using inline location bar in template
 
 interface TimeSlot {
     time: string;

@@ -1,144 +1,136 @@
-<div class="flex flex-col w-full min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 dark:from-gray-900 dark:to-gray-800">
-    <!-- Header -->
-    <div class="sticky top-0 z-10 bg-white dark:bg-gray-800 shadow-md">
-        <div class="flex flex-col gap-4 p-6">
-            <!-- Title and Actions -->
-            <div class="flex items-center justify-between">
-                <div>
-                    <h2 class="text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
-                        Agenda
-                    </h2>
-                    <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                        Gerencie horários e disponibilidade
-                    </p>
-                </div>
+<div class="schedule-page">
+  <!-- Schedule Header Section in Blue -->
+  <div class="schedule-header-section">
+    <div class="schedule-header-container">
+      <div class="schedule-header-content">
+        <h2>Horários</h2>
+        <p>Gerencie horários e disponibilidade</p>
+      </div>
+      <div class="schedule-header-actions">
+        <button 
+          mat-icon-button 
+          [matMenuTriggerFor]="filterMenu"
+          class="filter-button"
+          matTooltip="Filtros">
+          <mat-icon>filter_list</mat-icon>
+        </button>
+        <mat-menu #filterMenu="matMenu" class="filter-menu">
+          <div class="p-4 flex flex-col gap-4 min-w-80">
+            <mat-form-field class="w-full">
+              <mat-label>Funcionário</mat-label>
+              <mat-select [(value)]="selectedStaffId" (selectionChange)="onFilterChange()">
+                <mat-option [value]="null">Todos os Funcionários</mat-option>
+                <mat-option *ngFor="let staff of staffList" [value]="staff.id">
+                  {{ staff.first_name }} {{ staff.last_name }}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
 
-                <div class="flex items-center gap-3">
-                    <!-- View Mode Toggle -->
-                    <mat-button-toggle-group [(value)]="viewMode" class="shadow-sm">
-                        <mat-button-toggle value="day" (click)="changeViewMode('day')">
-                            <mat-icon class="mr-1">view_day</mat-icon>
-                            Dia
-                        </mat-button-toggle>
-                        <mat-button-toggle value="week" (click)="changeViewMode('week')">
-                            <mat-icon class="mr-1">view_week</mat-icon>
-                            Semana
-                        </mat-button-toggle>
-                        <mat-button-toggle value="month" (click)="changeViewMode('month')">
-                            <mat-icon class="mr-1">calendar_month</mat-icon>
-                            Mês
-                        </mat-button-toggle>
-                    </mat-button-toggle-group>
+            <mat-form-field class="w-full">
+              <mat-label>Local</mat-label>
+              <mat-select [(value)]="selectedLocationId" (selectionChange)="onFilterChange()">
+                <mat-option [value]="null">Todos os Locais</mat-option>
+                <mat-option *ngFor="let location of locationList" [value]="location.id">
+                  {{ location.name }}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
 
-                    <button mat-raised-button color="primary" class="shadow-lg" routerLink="/bookings/create">
-                        <mat-icon>add</mat-icon>
-                        Nova Reserva
-                    </button>
-                </div>
-            </div>
+            <mat-form-field class="w-full">
+              <mat-label>Status</mat-label>
+              <mat-select [(value)]="selectedStatus" (selectionChange)="onFilterChange()">
+                <mat-option *ngFor="let status of statusOptions" [value]="status.value">
+                  {{ status.label }}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+        </mat-menu>
 
-            <!-- Navigation and Filters -->
-            <div class="flex items-center justify-between gap-4">
-                <!-- Date Navigation -->
-                <div class="flex items-center gap-2">
-                    <button mat-icon-button (click)="previousWeek()" class="hover:bg-blue-50">
-                        <mat-icon>chevron_left</mat-icon>
-                    </button>
-                    
-                    <button mat-stroked-button (click)="goToToday()" class="min-w-[120px]">
-                        Hoje
-                    </button>
+        <!-- View Mode Toggle -->
+        <mat-button-toggle-group [(value)]="viewMode" class="view-toggle-group">
+          <mat-button-toggle value="day" (click)="changeViewMode('day')">
+            <mat-icon>view_day</mat-icon>
+            <span>Dia</span>
+          </mat-button-toggle>
+          <mat-button-toggle value="week" (click)="changeViewMode('week')">
+            <mat-icon>view_week</mat-icon>
+            <span>Semana</span>
+          </mat-button-toggle>
+          <mat-button-toggle value="month" (click)="changeViewMode('month')">
+            <mat-icon>calendar_month</mat-icon>
+            <span>Mês</span>
+          </mat-button-toggle>
+        </mat-button-toggle-group>
 
-                    <button mat-icon-button (click)="nextWeek()" class="hover:bg-blue-50">
-                        <mat-icon>chevron_right</mat-icon>
-                    </button>
+        <button
+          mat-flat-button
+          color="primary"
+          routerLink="/bookings/create"
+          class="new-booking-button">
+          <mat-icon>add</mat-icon>
+          <span>Nova Reserva</span>
+        </button>
+      </div>
+    </div>
+  </div>
 
-                    <span class="text-lg font-semibold text-gray-700 dark:text-gray-300 ml-4">
-                        {{ weekRange }}
-                    </span>
-                </div>
+  <!-- Location Bar -->
 
-                <!-- Filters -->
-                <div class="flex items-center gap-3">
-                    <mat-form-field appearance="outline" class="w-48">
-                        <mat-label>Funcionário</mat-label>
-                        <mat-select [(value)]="selectedStaffId" (selectionChange)="onFilterChange()">
-                            <mat-option [value]="null">Todos os Funcionários</mat-option>
-                            <mat-option *ngFor="let staff of staffList" [value]="staff.id">
-                                {{ staff.first_name }} {{ staff.last_name }}
-                            </mat-option>
-                        </mat-select>
-                    </mat-form-field>
+  <div class="main-content">
+    <!-- Navigation and Legend -->
+    <div class="schedule-controls">
+      <!-- Date Navigation -->
+      <div class="date-navigation">
+        <button mat-icon-button (click)="previousWeek()" class="nav-button">
+          <mat-icon>chevron_left</mat-icon>
+        </button>
+        
+        <button mat-stroked-button (click)="goToToday()" class="today-button">
+          Hoje
+        </button>
 
-                    <mat-form-field appearance="outline" class="w-48">
-                        <mat-label>Local</mat-label>
-                        <mat-select [(value)]="selectedLocationId" (selectionChange)="onFilterChange()">
-                            <mat-option [value]="null">Todos os Locais</mat-option>
-                            <mat-option *ngFor="let location of locationList" [value]="location.id">
-                                {{ location.name }}
-                            </mat-option>
-                        </mat-select>
-                    </mat-form-field>
+        <button mat-icon-button (click)="nextWeek()" class="nav-button">
+          <mat-icon>chevron_right</mat-icon>
+        </button>
 
-                    <mat-form-field appearance="outline" class="w-48">
-                        <mat-label>Status</mat-label>
-                        <mat-select [(value)]="selectedStatus" (selectionChange)="onFilterChange()">
-                            <mat-option *ngFor="let status of statusOptions" [value]="status.value">
-                                {{ status.label }}
-                            </mat-option>
-                        </mat-select>
-                    </mat-form-field>
+        <span class="date-range">
+          {{ weekRange }}
+        </span>
+      </div>
 
-                    <button mat-icon-button [matMenuTriggerFor]="moreMenu" class="hover:bg-blue-50">
-                        <mat-icon>more_vert</mat-icon>
-                    </button>
-                    <mat-menu #moreMenu="matMenu">
-                        <button mat-menu-item>
-                            <mat-icon>print</mat-icon>
-                            Imprimir
-                        </button>
-                        <button mat-menu-item>
-                            <mat-icon>download</mat-icon>
-                            Exportar
-                        </button>
-                        <button mat-menu-item>
-                            <mat-icon>settings</mat-icon>
-                            Configurações
-                        </button>
-                    </mat-menu>
-                </div>
-            </div>
-
-            <!-- Legend -->
-            <div class="flex items-center gap-4 text-sm">
-                <span class="text-gray-600 dark:text-gray-400 font-medium">Status:</span>
-                <div class="flex items-center gap-1">
-                    <span class="w-3 h-3 rounded-full bg-green-500"></span>
-                    <span class="text-gray-700 dark:text-gray-300">Confirmado</span>
-                </div>
-                <div class="flex items-center gap-1">
-                    <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
-                    <span class="text-gray-700 dark:text-gray-300">Pendente</span>
-                </div>
-                <div class="flex items-center gap-1">
-                    <span class="w-3 h-3 rounded-full bg-gray-500"></span>
-                    <span class="text-gray-700 dark:text-gray-300">Concluído</span>
-                </div>
-                <div class="flex items-center gap-1">
-                    <span class="w-3 h-3 rounded-full bg-red-500"></span>
-                    <span class="text-gray-700 dark:text-gray-300">Cancelado</span>
-                </div>
-            </div>
+      <!-- Legend -->
+      <div class="legend">
+        <span class="legend-label">Status:</span>
+        <div class="legend-item">
+          <span class="legend-dot bg-green-500"></span>
+          <span>Confirmado</span>
         </div>
+        <div class="legend-item">
+          <span class="legend-dot bg-yellow-500"></span>
+          <span>Pendente</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot bg-gray-500"></span>
+          <span>Concluído</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot bg-red-500"></span>
+          <span>Cancelado</span>
+        </div>
+      </div>
     </div>
 
     <!-- Loading -->
-    <div *ngIf="loading" class="flex items-center justify-center h-96">
-        <mat-spinner></mat-spinner>
+    <div class="loading" *ngIf="loading">
+      <div class="spinner-large"></div>
+      <span>Carregando horários...</span>
     </div>
 
-    <!-- Week View -->
-    <div *ngIf="!loading && viewMode === 'week'" class="flex-1 overflow-auto p-6">
+    <div class="content-wrapper" *ngIf="!loading">
+
+      <!-- Week View -->
+      <div *ngIf="viewMode === 'week'" class="week-view">
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg overflow-hidden">
             <div class="flex">
                 <!-- Time Column -->
@@ -211,8 +203,8 @@
         </div>
     </div>
 
-    <!-- Day View Placeholder -->
-    <div *ngIf="!loading && viewMode === 'day'" class="flex-1 p-6">
+      <!-- Day View Placeholder -->
+      <div *ngIf="viewMode === 'day'" class="day-view">
         <mat-card class="h-full flex items-center justify-center">
             <div class="text-center">
                 <mat-icon class="text-6xl text-gray-400 mb-4">calendar_today</mat-icon>
@@ -222,8 +214,8 @@
         </mat-card>
     </div>
 
-    <!-- Month View Placeholder -->
-    <div *ngIf="!loading && viewMode === 'month'" class="flex-1 p-6">
+      <!-- Month View Placeholder -->
+      <div *ngIf="viewMode === 'month'" class="month-view">
         <mat-card class="h-full flex items-center justify-center">
             <div class="text-center">
                 <mat-icon class="text-6xl text-gray-400 mb-4">calendar_month</mat-icon>
@@ -231,5 +223,7 @@
                 <p class="text-gray-500 dark:text-gray-500 mt-2">Em desenvolvimento</p>
             </div>
         </mat-card>
+      </div>
     </div>
+  </div>
 </div>

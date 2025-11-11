@@ -1,6 +1,6 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
 import { MatSortModule, MatSort } from '@angular/material/sort';
@@ -16,6 +16,8 @@ import { MatDividerModule } from '@angular/material/divider';
 import { FormsModule } from '@angular/forms';
 import { ServiceService } from '../../../core/services/service.service';
 import { Service } from '../../../core/models';
+import { LocationBarComponent } from '../../../../../../components/location-bar/location-bar.component';
+import { ServiceCardComponent, ServiceCard } from '../../../../../../components/service-card/service-card.component';
 
 @Component({
     selector: 'app-service-list',
@@ -36,6 +38,8 @@ import { Service } from '../../../core/models';
         MatTooltipModule,
         MatDividerModule,
         FormsModule,
+        LocationBarComponent,
+        ServiceCardComponent,
     ],
     templateUrl: './service-list.component.html',
     styleUrls: ['./service-list.component.scss'],
@@ -52,11 +56,16 @@ export class ServiceListComponent implements OnInit {
     dataSource: MatTableDataSource<Service>;
     loading = false;
     selectedStatus: string = '';
+    services: Service[] = [];
+    viewMode: 'cards' | 'table' = 'cards';
 
     @ViewChild(MatPaginator) paginator!: MatPaginator;
     @ViewChild(MatSort) sort!: MatSort;
 
-    constructor(private serviceService: ServiceService) {
+    constructor(
+        private serviceService: ServiceService,
+        private router: Router
+    ) {
         this.dataSource = new MatTableDataSource<Service>([]);
     }
 
@@ -68,7 +77,9 @@ export class ServiceListComponent implements OnInit {
         this.loading = true;
         this.serviceService.getServices().subscribe({
             next: (response) => {
-                this.dataSource.data = response.data || response;
+                const servicesData = response.data || response;
+                this.services = Array.isArray(servicesData) ? servicesData : [];
+                this.dataSource.data = this.services;
                 this.dataSource.paginator = this.paginator;
                 this.dataSource.sort = this.sort;
                 this.loading = false;
@@ -77,6 +88,52 @@ export class ServiceListComponent implements OnInit {
                 console.error('Error loading services:', error);
                 this.loading = false;
             },
+        });
+    }
+
+    convertToServiceCard(service: Service): ServiceCard {
+        return {
+            id: service.id,
+            name: service.name,
+            description: service.description,
+            price: parseFloat(String(service.price)) || 0,
+            duration: parseInt(String(service.duration)) || 60,
+            icon: this.getServiceIcon(service.name),
+            rating: 4.5,
+            currency: 'MZN'
+        };
+    }
+
+    getServiceIcon(serviceName: string): string {
+        const name = serviceName.toLowerCase();
+        if (name.includes('elétrica') || name.includes('eletrica') || name.includes('electric')) {
+            return '⚡';
+        } else if (name.includes('canalização') || name.includes('canalizacao') || name.includes('plumbing')) {
+            return '🔧';
+        } else if (name.includes('solar')) {
+            return '☀️';
+        } else if (name.includes('eletrónica') || name.includes('eletronica') || name.includes('electronic')) {
+            return '📱';
+        } else if (name.includes('ar condicionado') || name.includes('air')) {
+            return '❄️';
+        } else if (name.includes('eletrodomésticos') || name.includes('eletrodomesticos') || name.includes('appliance')) {
+            return '🏠';
+        } else if (name.includes('carpintaria') || name.includes('carpentry')) {
+            return '🔨';
+        } else if (name.includes('pintura') || name.includes('painting')) {
+            return '🎨';
+        }
+        return '🔧';
+    }
+
+    toggleViewMode(): void {
+        this.viewMode = this.viewMode === 'cards' ? 'table' : 'cards';
+    }
+
+    navigateToService(serviceCard: ServiceCard): void {
+        // Navigate to select staff page with service pre-selected
+        this.router.navigate(['/bookings/select-staff'], { 
+            queryParams: { service_id: serviceCard.id } 
         });
     }
 

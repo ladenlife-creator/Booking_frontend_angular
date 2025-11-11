@@ -15,6 +15,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { FormsModule } from '@angular/forms';
 import { BookingService } from '../../../core/services/booking.service';
 import { Booking, BookingStatus } from '../../../core/models';
+import { LocationBarComponent } from '../../../../../../components/location-bar/location-bar.component';
 
 @Component({
     selector: 'app-booking-list',
@@ -34,6 +35,7 @@ import { Booking, BookingStatus } from '../../../core/models';
         MatMenuModule,
         MatTooltipModule,
         FormsModule,
+        LocationBarComponent,
     ],
     templateUrl: './booking-list.component.html',
     styleUrls: ['./booking-list.component.scss'],
