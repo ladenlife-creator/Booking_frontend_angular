@@ -1,0 +1,19 @@
+<div class="service-card" [class.selected]="selected">
+  <div class="service-icon">{{ service.icon || '🔧' }}</div>
+  <div class="service-content">
+    <h3 class="service-name">{{ service.name }}</h3>
+    <p class="service-description" *ngIf="service.description">{{ service.description }}</p>
+    <p class="service-price">A partir de {{ service.price | number:'1.2-2' }} {{ getCurrency() }}</p>
+    <p class="service-duration" *ngIf="service.duration">{{ service.duration }} min</p>
+  </div>
+  <div class="service-rating" *ngIf="service.rating">
+    <span class="rating-badge">★ {{ service.rating | number:'1.1-1' }}</span>
+  </div>
+  <div class="selected-indicator" *ngIf="selected">
+    <span class="material-icons">check_circle</span>
+  </div>
+  <button type="button" class="book-button" (click)="onBookClick($event)">
+    Agendar
+  </button>
+</div>
+

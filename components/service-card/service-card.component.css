@@ -1,0 +1,158 @@
+.service-card {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 180px;
+  border: 2px solid transparent;
+}
+
+.service-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+.service-card.selected {
+  border-color: #4A90E2;
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  box-shadow: 0 4px 16px rgba(74, 144, 226, 0.3);
+}
+
+.service-icon {
+  font-size: 40px;
+  margin-bottom: 8px;
+}
+
+.service-content {
+  flex: 1;
+}
+
+.service-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+  margin: 0 0 8px 0;
+}
+
+.service-description {
+  font-size: 13px;
+  color: #666;
+  margin: 0 0 8px 0;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.service-price {
+  font-size: 14px;
+  color: #4A90E2;
+  font-weight: 500;
+  margin: 0;
+}
+
+.service-duration {
+  font-size: 12px;
+  color: #999;
+  margin: 4px 0 0 0;
+}
+
+.service-rating {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+}
+
+.rating-badge {
+  background: #FFD700;
+  color: #333;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.selected-indicator {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: #4A90E2;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+}
+
+.selected-indicator .material-icons {
+  font-size: 16px;
+}
+
+.book-button {
+  width: 100%;
+  padding: 12px 20px;
+  background: linear-gradient(135deg, #FFA500 0%, #FF8C00 100%) !important;
+  color: white !important;
+  border: none !important;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-top: auto;
+  box-shadow: 0 2px 8px rgba(255, 165, 0, 0.3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: block;
+  position: relative;
+  z-index: 10;
+}
+
+.book-button:hover {
+  background: linear-gradient(135deg, #FF8C00 0%, #FF7F00 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 165, 0, 0.4);
+}
+
+.book-button:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(255, 165, 0, 0.3);
+}
+
+@media (max-width: 768px) {
+  .service-card {
+    padding: 16px;
+    min-height: 120px;
+  }
+  
+  .service-icon {
+    font-size: 32px;
+  }
+  
+  .service-name {
+    font-size: 16px;
+  }
+  
+  .service-price {
+    font-size: 13px;
+  }
+
+  .book-button {
+    padding: 10px 16px;
+    font-size: 14px;
+  }
+}
+
