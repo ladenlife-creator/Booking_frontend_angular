@@ -68,7 +68,7 @@
                 <!-- Booking Number Column -->
                 <ng-container matColumnDef="booking_number">
                     <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                        Booking #
+                        Nº Reserva
                     </th>
                     <td mat-cell *matCellDef="let booking">
                         {{ booking.booking_number }}
@@ -78,18 +78,17 @@
                 <!-- Customer Column -->
                 <ng-container matColumnDef="customer">
                     <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                        Customer
+                        Cliente
                     </th>
                     <td mat-cell *matCellDef="let booking">
-                        {{ booking.customer?.first_name }}
-                        {{ booking.customer?.last_name }}
+                        {{ getCustomerName(booking) }}
                     </td>
                 </ng-container>
 
                 <!-- Service Column -->
                 <ng-container matColumnDef="service">
                     <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                        Service
+                        Serviço
                     </th>
                     <td mat-cell *matCellDef="let booking">
                         {{ booking.service?.name }}
@@ -99,31 +98,30 @@
                 <!-- Staff Column -->
                 <ng-container matColumnDef="staff">
                     <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                        Staff
+                        Funcionário
                     </th>
                     <td mat-cell *matCellDef="let booking">
-                        {{ booking.staff?.first_name }}
-                        {{ booking.staff?.last_name }}
+                        {{ getStaffName(booking) }}
                     </td>
                 </ng-container>
 
                 <!-- Date Column -->
                 <ng-container matColumnDef="booking_date">
                     <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                        Date
+                        Data
                     </th>
                     <td mat-cell *matCellDef="let booking">
-                        {{ booking.booking_date | date: 'short' }}
+                        {{ booking.start_time ? (booking.start_time | date: 'dd/MM/yyyy') : (booking.booking_date | date: 'dd/MM/yyyy') }}
                     </td>
                 </ng-container>
 
                 <!-- Time Column -->
                 <ng-container matColumnDef="start_time">
                     <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                        Time
+                        Hora
                     </th>
                     <td mat-cell *matCellDef="let booking">
-                        {{ booking.start_time }}
+                        {{ booking.start_time ? (booking.start_time | date: 'HH:mm') : '-' }}
                     </td>
                 </ng-container>
 
@@ -133,8 +131,8 @@
                         Status
                     </th>
                     <td mat-cell *matCellDef="let booking">
-                        <mat-chip [color]="getStatusColor(booking.status)">
-                            {{ booking.status }}
+                        <mat-chip [color]="getStatusColor(booking.status)" [class]="getStatusColorClass(booking.status)">
+                            {{ getStatusLabel(booking.status) }}
                         </mat-chip>
                     </td>
                 </ng-container>
@@ -142,21 +140,21 @@
                 <!-- Price Column -->
                 <ng-container matColumnDef="price">
                     <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                        Price
+                        Preço
                     </th>
                     <td mat-cell *matCellDef="let booking">
-                        {{ booking.price | currency }}
+                        {{ booking.price | currency:'EUR':'symbol':'1.2-2' }}
                     </td>
                 </ng-container>
 
                 <!-- Actions Column -->
                 <ng-container matColumnDef="actions">
-                    <th mat-header-cell *matHeaderCellDef>Actions</th>
+                    <th mat-header-cell *matHeaderCellDef>Ações</th>
                     <td mat-cell *matCellDef="let booking" (click)="$event.stopPropagation()">
                         <button
                             mat-icon-button
                             [matMenuTriggerFor]="menu"
-                            matTooltip="Actions"
+                            matTooltip="Ações"
                         >
                             <mat-icon>more_vert</mat-icon>
                         </button>
@@ -166,41 +164,41 @@
                                 [routerLink]="['/bookings', booking.id]"
                             >
                                 <mat-icon>visibility</mat-icon>
-                                <span>View</span>
+                                <span>Ver</span>
                             </button>
                             <button
                                 mat-menu-item
                                 [routerLink]="['/bookings', booking.id, 'edit']"
                             >
                                 <mat-icon>edit</mat-icon>
-                                <span>Edit</span>
+                                <span>Editar</span>
                             </button>
                             <button
                                 mat-menu-item
-                                *ngIf="booking.status === 'pending'"
+                                *ngIf="getStatusSlug(booking.status) === 'pending'"
                                 (click)="confirmBooking(booking.id)"
                             >
                                 <mat-icon>check_circle</mat-icon>
-                                <span>Confirm</span>
+                                <span>Confirmar</span>
                             </button>
                             <button
                                 mat-menu-item
-                                *ngIf="booking.status === 'confirmed'"
+                                *ngIf="getStatusSlug(booking.status) === 'confirmed'"
                                 (click)="completeBooking(booking.id)"
                             >
                                 <mat-icon>done_all</mat-icon>
-                                <span>Complete</span>
+                                <span>Concluir</span>
                             </button>
                             <button
                                 mat-menu-item
                                 *ngIf="
-                                    booking.status !== 'cancelled' &&
-                                    booking.status !== 'completed'
+                                    getStatusSlug(booking.status) !== 'cancelled' &&
+                                    getStatusSlug(booking.status) !== 'completed'
                                 "
                                 (click)="cancelBooking(booking.id)"
                             >
                                 <mat-icon>cancel</mat-icon>
-                                <span>Cancel</span>
+                                <span>Cancelar</span>
                             </button>
                             <mat-divider></mat-divider>
                             <button
@@ -209,7 +207,7 @@
                                 class="text-red-600"
                             >
                                 <mat-icon>delete</mat-icon>
-                                <span>Delete</span>
+                                <span>Eliminar</span>
                             </button>
                         </mat-menu>
                     </td>

@@ -46,6 +46,7 @@ interface DaySchedule {
     dayNumber: number;
     isToday: boolean;
     events: ScheduleEvent[];
+    isCurrentMonth?: boolean;
 }
 
 @Component({
@@ -136,15 +137,39 @@ export class ScheduleComponent implements OnInit {
     }
 
     loadBookings(): void {
+        if (this.loading) return; // Prevent multiple simultaneous calls
+        
         this.loading = true;
-        this.generateWeekDays();
+        
+        let startDate: DateTime;
+        let endDate: DateTime;
 
-        const startOfWeek = this.currentDate.startOf('week');
-        const endOfWeek = this.currentDate.endOf('week');
+        // Calculate date range based on view mode
+        switch (this.viewMode) {
+            case 'day':
+                startDate = this.currentDate.startOf('day');
+                endDate = this.currentDate.endOf('day');
+                this.generateDayView();
+                break;
+            case 'week':
+                startDate = this.currentDate.startOf('week');
+                endDate = this.currentDate.endOf('week');
+                this.generateWeekDays();
+                break;
+            case 'month':
+                startDate = this.currentDate.startOf('month');
+                endDate = this.currentDate.endOf('month');
+                this.generateMonthDays();
+                break;
+            default:
+                startDate = this.currentDate.startOf('week');
+                endDate = this.currentDate.endOf('week');
+                this.generateWeekDays();
+        }
 
         const params: any = {
-            start_date: startOfWeek.toISODate(),
-            end_date: endOfWeek.toISODate(),
+            start_date: startDate.toISODate(),
+            end_date: endDate.toISODate(),
         };
 
         if (this.selectedStaffId) {
@@ -199,6 +224,39 @@ export class ScheduleComponent implements OnInit {
         }
     }
 
+    generateDayView(): void {
+        this.weekDays = [{
+            date: this.currentDate,
+            dayName: this.currentDate.toFormat('EEE'),
+            dayNumber: this.currentDate.day,
+            isToday: this.currentDate.hasSame(DateTime.now(), 'day'),
+            events: [],
+        }];
+    }
+
+    generateMonthDays(): void {
+        const startOfMonth = this.currentDate.startOf('month');
+        const endOfMonth = this.currentDate.endOf('month');
+        const startOfWeek = startOfMonth.startOf('week');
+        const endOfWeek = endOfMonth.endOf('week');
+        
+        this.weekDays = [];
+        let currentDate = startOfWeek;
+
+        while (currentDate <= endOfWeek) {
+            const isCurrentMonth = currentDate.hasSame(this.currentDate, 'month');
+            this.weekDays.push({
+                date: currentDate,
+                dayName: currentDate.toFormat('EEE'),
+                dayNumber: currentDate.day,
+                isToday: currentDate.hasSame(DateTime.now(), 'day'),
+                events: [],
+                isCurrentMonth: isCurrentMonth,
+            });
+            currentDate = currentDate.plus({ days: 1 });
+        }
+    }
+
     distributeEvents(): void {
         // Clear events from all days
         this.weekDays.forEach((day) => {
@@ -210,9 +268,13 @@ export class ScheduleComponent implements OnInit {
             if (!booking.start_time) return;
 
             const bookingDate = DateTime.fromISO(booking.start_time);
-            const dayIndex = bookingDate.diff(this.currentDate.startOf('week'), 'days').days;
+            
+            // Find the day that matches this booking date
+            const dayIndex = this.weekDays.findIndex((day) => 
+                day.date.hasSame(bookingDate, 'day')
+            );
 
-            if (dayIndex >= 0 && dayIndex < 7) {
+            if (dayIndex >= 0) {
                 const event = this.convertBookingToEvent(booking);
                 this.weekDays[dayIndex].events.push(event);
             }
@@ -279,12 +341,24 @@ export class ScheduleComponent implements OnInit {
     }
 
     previousWeek(): void {
-        this.currentDate = this.currentDate.minus({ weeks: 1 });
+        if (this.viewMode === 'day') {
+            this.currentDate = this.currentDate.minus({ days: 1 });
+        } else if (this.viewMode === 'week') {
+            this.currentDate = this.currentDate.minus({ weeks: 1 });
+        } else if (this.viewMode === 'month') {
+            this.currentDate = this.currentDate.minus({ months: 1 });
+        }
         this.loadBookings();
     }
 
     nextWeek(): void {
-        this.currentDate = this.currentDate.plus({ weeks: 1 });
+        if (this.viewMode === 'day') {
+            this.currentDate = this.currentDate.plus({ days: 1 });
+        } else if (this.viewMode === 'week') {
+            this.currentDate = this.currentDate.plus({ weeks: 1 });
+        } else if (this.viewMode === 'month') {
+            this.currentDate = this.currentDate.plus({ months: 1 });
+        }
         this.loadBookings();
     }
 
@@ -294,10 +368,9 @@ export class ScheduleComponent implements OnInit {
     }
 
     changeViewMode(mode: 'day' | 'week' | 'month'): void {
+        if (this.viewMode === mode) return; // Prevent unnecessary reloads
         this.viewMode = mode;
-        if (mode === 'week') {
-            this.loadBookings();
-        }
+        this.loadBookings();
     }
 
     onFilterChange(): void {
@@ -344,8 +417,15 @@ export class ScheduleComponent implements OnInit {
     }
 
     get weekRange(): string {
-        const start = this.weekDays[0]?.date.toFormat('dd MMM');
-        const end = this.weekDays[6]?.date.toFormat('dd MMM yyyy');
-        return `${start} - ${end}`;
+        if (this.viewMode === 'day') {
+            return this.currentDate.toFormat('dd MMM yyyy');
+        } else if (this.viewMode === 'week') {
+            const start = this.weekDays[0]?.date.toFormat('dd MMM');
+            const end = this.weekDays[6]?.date.toFormat('dd MMM yyyy');
+            return `${start} - ${end}`;
+        } else if (this.viewMode === 'month') {
+            return this.currentDate.toFormat('MMMM yyyy');
+        }
+        return '';
     }
 }

@@ -1,4 +1,4 @@
-<div class="schedule-page">
+<div class="schedule-page w-full">
   <!-- Schedule Header Section in Blue -->
   <div class="schedule-header-section">
     <div class="schedule-header-container">
@@ -203,26 +203,137 @@
         </div>
     </div>
 
-      <!-- Day View Placeholder -->
+      <!-- Day View -->
       <div *ngIf="viewMode === 'day'" class="day-view">
-        <mat-card class="h-full flex items-center justify-center">
-            <div class="text-center">
-                <mat-icon class="text-6xl text-gray-400 mb-4">calendar_today</mat-icon>
-                <h3 class="text-xl font-semibold text-gray-600 dark:text-gray-400">Visualização Diária</h3>
-                <p class="text-gray-500 dark:text-gray-500 mt-2">Em desenvolvimento</p>
-            </div>
-        </mat-card>
-    </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg overflow-hidden">
+            <div class="flex">
+                <!-- Time Column -->
+                <div class="w-20 flex-shrink-0 border-r border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+                    <div class="h-16 border-b border-gray-200 dark:border-gray-700 flex items-center justify-center">
+                        <span class="text-xs font-medium text-gray-600 dark:text-gray-400">
+                            {{ weekDays[0]?.dayName }} {{ weekDays[0]?.dayNumber }}
+                        </span>
+                    </div>
+                    <div *ngFor="let slot of timeSlots" class="h-20 border-b border-gray-200 dark:border-gray-700 flex items-start justify-center pt-2">
+                        <span class="text-xs font-medium text-gray-600 dark:text-gray-400">
+                            {{ slot.time }}
+                        </span>
+                    </div>
+                </div>
 
-      <!-- Month View Placeholder -->
-      <div *ngIf="viewMode === 'month'" class="month-view">
-        <mat-card class="h-full flex items-center justify-center">
-            <div class="text-center">
-                <mat-icon class="text-6xl text-gray-400 mb-4">calendar_month</mat-icon>
-                <h3 class="text-xl font-semibold text-gray-600 dark:text-gray-400">Visualização Mensal</h3>
-                <p class="text-gray-500 dark:text-gray-500 mt-2">Em desenvolvimento</p>
+                <!-- Day Column -->
+                <div class="flex-1 overflow-x-auto">
+                    <div class="flex min-w-max">
+                        <div class="flex-1 min-w-[180px]">
+                            <!-- Day Header -->
+                            <div class="h-16 border-b border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center"
+                                 [class.bg-blue-50]="weekDays[0]?.isToday"
+                                 [class.dark:bg-blue-900]="weekDays[0]?.isToday">
+                                <span class="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase">
+                                    {{ weekDays[0]?.dayName }}
+                                </span>
+                                <span class="text-2xl font-bold"
+                                      [class.text-blue-600]="weekDays[0]?.isToday"
+                                      [class.text-gray-800]="!weekDays[0]?.isToday"
+                                      [class.dark:text-blue-400]="weekDays[0]?.isToday"
+                                      [class.dark:text-gray-200]="!weekDays[0]?.isToday">
+                                    {{ weekDays[0]?.dayNumber }}
+                                </span>
+                            </div>
+
+                            <!-- Time Slots -->
+                            <div class="relative">
+                                <!-- Background Grid -->
+                                <div *ngFor="let slot of timeSlots" 
+                                     class="h-20 border-b border-gray-100 dark:border-gray-700 hover:bg-blue-50 dark:hover:bg-blue-900/20 cursor-pointer transition-colors"
+                                     (click)="createNewEvent(weekDays[0], slot)">
+                                </div>
+
+                                <!-- Events Overlay -->
+                                <div class="absolute inset-0 pointer-events-none">
+                                    <div *ngFor="let event of weekDays[0]?.events"
+                                         class="absolute left-1 right-1 rounded-lg shadow-md border-l-4 p-2 cursor-pointer pointer-events-auto overflow-hidden transition-all hover:shadow-xl hover:scale-105"
+                                         [style.top]="getEventPosition(event).top"
+                                         [style.height]="getEventPosition(event).height"
+                                         [style.background-color]="event.color + '20'"
+                                         [style.border-left-color]="event.color"
+                                         (click)="onEventClick(event)"
+                                         [matTooltip]="event.customer + ' - ' + event.service">
+                                        <div class="text-xs font-semibold truncate" [style.color]="event.color">
+                                            {{ event.startTime }} - {{ event.endTime }}
+                                        </div>
+                                        <div class="text-xs font-medium text-gray-800 dark:text-gray-200 truncate">
+                                            {{ event.title }}
+                                        </div>
+                                        <div class="text-xs text-gray-600 dark:text-gray-400 truncate">
+                                            {{ event.customer }}
+                                        </div>
+                                        <div class="text-xs text-gray-500 dark:text-gray-500 truncate">
+                                            {{ event.staff }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
-        </mat-card>
+        </div>
+      </div>
+
+      <!-- Month View -->
+      <div *ngIf="viewMode === 'month'" class="month-view">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg overflow-hidden">
+            <!-- Month Grid -->
+            <div class="grid grid-cols-7 gap-px bg-gray-200 dark:bg-gray-700">
+                <!-- Day Headers -->
+                <div *ngFor="let dayName of ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']" 
+                     class="bg-gray-50 dark:bg-gray-800 p-2 text-center text-xs font-semibold text-gray-600 dark:text-gray-400">
+                    {{ dayName }}
+                </div>
+
+                <!-- Calendar Days -->
+                <div *ngFor="let day of weekDays" 
+                     class="min-h-24 p-2 border-b border-gray-100 dark:border-gray-700"
+                     [class.bg-white]="day.isCurrentMonth !== false"
+                     [class.dark:bg-gray-800]="day.isCurrentMonth !== false"
+                     [class.bg-gray-50]="day.isCurrentMonth === false"
+                     [class.dark:bg-gray-900]="day.isCurrentMonth === false"
+                     [class.bg-blue-50]="day.isToday"
+                     [class.dark:bg-blue-900]="day.isToday">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-sm font-medium"
+                              [class.text-blue-600]="day.isToday"
+                              [class.text-gray-800]="!day.isToday && day.isCurrentMonth !== false"
+                              [class.text-gray-400]="day.isCurrentMonth === false"
+                              [class.dark:text-blue-400]="day.isToday"
+                              [class.dark:text-gray-200]="!day.isToday && day.isCurrentMonth !== false"
+                              [class.dark:text-gray-600]="day.isCurrentMonth === false">
+                            {{ day.dayNumber }}
+                        </span>
+                    </div>
+                    <div class="space-y-1">
+                        <div *ngFor="let event of day.events.slice(0, 3)" 
+                             class="text-xs p-1 rounded truncate cursor-pointer hover:opacity-80 transition-opacity"
+                             [style.background-color]="event.color + '20'"
+                             [style.border-left]="'3px solid ' + event.color"
+                             (click)="onEventClick(event)"
+                             [matTooltip]="event.startTime + ' - ' + event.title">
+                            <div class="font-semibold truncate" [style.color]="event.color">
+                                {{ event.startTime }}
+                            </div>
+                            <div class="text-gray-700 dark:text-gray-300 truncate">
+                                {{ event.title }}
+                            </div>
+                        </div>
+                        <div *ngIf="day.events.length > 3" 
+                             class="text-xs text-gray-500 dark:text-gray-400 text-center">
+                            +{{ day.events.length - 3 }} mais
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
       </div>
     </div>
   </div>

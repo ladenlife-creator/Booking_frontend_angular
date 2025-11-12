@@ -98,15 +98,18 @@ export class BookingListComponent implements OnInit {
     private updateFilters(searchFilter: string, statusFilter: string): void {
         this.dataSource.filterPredicate = (data: Booking, filter: string) => {
             // Search filter
+            const customerName = this.getCustomerName(data).toLowerCase();
+            const staffName = this.getStaffName(data).toLowerCase();
             const searchMatch = !searchFilter || 
                 data.booking_number?.toLowerCase().includes(searchFilter) ||
-                data.customer?.first_name?.toLowerCase().includes(searchFilter) ||
-                data.customer?.last_name?.toLowerCase().includes(searchFilter) ||
+                customerName.includes(searchFilter) ||
+                staffName.includes(searchFilter) ||
                 data.service?.name?.toLowerCase().includes(searchFilter);
             
             // Status filter
+            const statusSlug = this.getStatusSlug(data.status);
             const statusMatch = !statusFilter || 
-                data.status?.toLowerCase() === statusFilter.toLowerCase();
+                statusSlug.toLowerCase() === statusFilter.toLowerCase();
             
             return searchMatch && statusMatch;
         };
@@ -119,15 +122,79 @@ export class BookingListComponent implements OnInit {
         }
     }
 
-    getStatusColor(status: string): string {
-        const colors: { [key: string]: string } = {
-            pending: 'warn',
-            confirmed: 'primary',
-            completed: 'accent',
-            cancelled: 'default',
-            no_show: 'warn',
+    getStatusSlug(status: any): string {
+        if (!status) return 'pending';
+        if (typeof status === 'string') return status;
+        return (status as any).slug || (status as any).name?.toLowerCase() || 'pending';
+    }
+
+    getStatusLabel(status: any): string {
+        const statusSlug = this.getStatusSlug(status);
+        const labels: { [key: string]: string } = {
+            pending: 'Pendente',
+            confirmed: 'Confirmado',
+            completed: 'Concluído',
+            cancelled: 'Cancelado',
+            no_show: 'Não Compareceu',
         };
-        return colors[status] || 'default';
+        return labels[statusSlug] || statusSlug;
+    }
+
+    getStatusColor(status: any): string {
+        const statusSlug = this.getStatusSlug(status);
+        const colors: { [key: string]: string } = {
+            pending: 'warn',      // Amarelo/Laranja para pendente
+            confirmed: 'primary',   // Azul para confirmado
+            completed: 'accent',   // Verde para concluído
+            cancelled: 'default',  // Cinza para cancelado
+            no_show: 'warn',       // Amarelo/Laranja para não compareceu
+        };
+        return colors[statusSlug] || 'default';
+    }
+
+    getStatusColorClass(status: any): string {
+        const statusSlug = this.getStatusSlug(status);
+        const classes: { [key: string]: string } = {
+            pending: 'bg-yellow-100 text-yellow-800 border-yellow-300',
+            confirmed: 'bg-blue-100 text-blue-800 border-blue-300',
+            completed: 'bg-green-100 text-green-800 border-green-300',
+            cancelled: 'bg-red-100 text-red-800 border-red-300',
+            no_show: 'bg-gray-100 text-gray-800 border-gray-300',
+        };
+        return classes[statusSlug] || 'bg-gray-100 text-gray-800 border-gray-300';
+    }
+
+    getStaffName(booking: Booking): string {
+        if (booking.staff) {
+            // Try user name first
+            if (booking.staff.user?.name) {
+                return booking.staff.user.name;
+            }
+            // Then try first_name and last_name
+            const fullName = `${booking.staff.first_name || ''} ${booking.staff.last_name || ''}`.trim();
+            if (fullName) {
+                return fullName;
+            }
+            // Finally, use email
+            if (booking.staff.email) {
+                return booking.staff.email;
+            }
+        }
+        return '-';
+    }
+
+    getCustomerName(booking: Booking): string {
+        if (booking.customer) {
+            const fullName = `${booking.customer.first_name || ''} ${booking.customer.last_name || ''}`.trim();
+            if (fullName) {
+                return fullName;
+            }
+            // Use email if no name
+            if (booking.customer.email) {
+                return booking.customer.email;
+            }
+        }
+        return '-';
     }
 
     confirmBooking(id: number): void {
@@ -142,7 +209,7 @@ export class BookingListComponent implements OnInit {
     }
 
     cancelBooking(id: number): void {
-        if (confirm('Are you sure you want to cancel this booking?')) {
+        if (confirm('Tem certeza que deseja cancelar esta reserva?')) {
             this.bookingService.cancelBooking(id).subscribe({
                 next: () => {
                     this.loadBookings();
@@ -166,7 +233,7 @@ export class BookingListComponent implements OnInit {
     }
 
     deleteBooking(id: number): void {
-        if (confirm('Are you sure you want to delete this booking?')) {
+        if (confirm('Tem certeza que deseja eliminar esta reserva?')) {
             this.bookingService.deleteBooking(id).subscribe({
                 next: () => {
                     this.loadBookings();

@@ -12,7 +12,10 @@ import { MatMenuModule } from '@angular/material/menu';
 import { NgApexchartsModule, ChartComponent, ApexChart, ApexAxisChartSeries, ApexXAxis, ApexDataLabels, ApexStroke, ApexYAxis, ApexTitleSubtitle, ApexLegend, ApexPlotOptions, ApexFill, ApexTooltip } from 'ng-apexcharts';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { BookingService } from '../../core/services/booking.service';
-import { DashboardStats } from '../../core/models';
+import { CustomerService } from '../../core/services/customer.service';
+import { StaffService } from '../../core/services/staff.service';
+import { DashboardStats, Booking } from '../../core/models';
+import { DateTime } from 'luxon';
 
 export type ChartOptions = {
     series: ApexAxisChartSeries | number[];
@@ -57,6 +60,12 @@ export class DashboardComponent implements OnInit {
     stats: DashboardStats | null = null;
     recentBookings: any[] = [];
     upcomingBookings: any[] = [];
+    upcomingBookingsCount: number = 0;
+    todayBookingsCount: number = 0;
+    totalBookingsCount: number = 0;
+    totalRevenue: number = 0;
+    totalCustomersCount: number = 0;
+    totalStaffCount: number = 0;
     loading = true;
 
     displayedColumns: string[] = [
@@ -90,7 +99,9 @@ export class DashboardComponent implements OnInit {
 
     constructor(
         private dashboardService: DashboardService,
-        private bookingService: BookingService
+        private bookingService: BookingService,
+        private customerService: CustomerService,
+        private staffService: StaffService
     ) {}
 
     ngOnInit(): void {
@@ -135,17 +146,117 @@ export class DashboardComponent implements OnInit {
             },
         });
 
-        // Load upcoming bookings
-        this.bookingService.getUpcomingBookings().subscribe({
+        // Load today's bookings - using same method as schedule
+        const now = DateTime.now();
+        const todayStart = now.startOf('day');
+        const todayEnd = now.endOf('day');
+        
+        this.bookingService.getBookings({
+            start_date: todayStart.toISODate(),
+            end_date: todayEnd.toISODate(),
+            sort: 'start_time'
+        }).subscribe({
             next: (response) => {
-                const bookings = response.data || response;
-                this.upcomingBookings = Array.isArray(bookings) ? bookings.slice(0, 5) : [];
+                const bookings = response.data || response || [];
+                // Count all bookings for today
+                this.todayBookingsCount = Array.isArray(bookings) ? bookings.length : 0;
+            },
+            error: (error) => {
+                console.error('Error loading today bookings:', error);
+                this.todayBookingsCount = 0;
+            },
+        });
+
+        // Load upcoming bookings - buscar todas as próximas reservas (próximos 30 dias)
+        const endDate = now.plus({ days: 30 }); // Próximos 30 dias para ter mais reservas
+        
+        this.bookingService.getBookings({
+            start_date: now.toISODate(),
+            end_date: endDate.toISODate(),
+            sort: 'start_time',
+            limit: 100 // Buscar mais reservas
+        }).subscribe({
+            next: (response) => {
+                const bookings = response.data || response || [];
+                // Filter only upcoming bookings (start_time > now) and sort by start_time
+                const allUpcoming = (Array.isArray(bookings) ? bookings : [])
+                    .filter((booking: Booking) => {
+                        if (!booking.start_time) return false;
+                        const startTime = DateTime.fromISO(booking.start_time);
+                        // Apenas reservas futuras (não canceladas ou concluídas)
+                        const statusSlug = this.getStatusSlug(booking.status);
+                        const isActive = statusSlug !== 'cancelled' && statusSlug !== 'completed';
+                        return startTime > now && isActive;
+                    })
+                    .sort((a: Booking, b: Booking) => {
+                        const timeA = DateTime.fromISO(a.start_time || '');
+                        const timeB = DateTime.fromISO(b.start_time || '');
+                        return timeA.toMillis() - timeB.toMillis();
+                    });
+                
+                // Store total count
+                this.upcomingBookingsCount = allUpcoming.length;
+                
+                // Show up to 15 upcoming bookings for the list (aumentado de 10 para 15)
+                this.upcomingBookings = allUpcoming.slice(0, 15);
                 this.loading = false;
             },
             error: (error) => {
                 console.error('Error loading upcoming bookings:', error);
                 this.upcomingBookings = [];
+                this.upcomingBookingsCount = 0;
                 this.loading = false;
+            },
+        });
+
+        // Load total bookings count
+        this.bookingService.getBookings({}).subscribe({
+            next: (response) => {
+                const bookings = response.data || response || [];
+                this.totalBookingsCount = Array.isArray(bookings) ? bookings.length : 0;
+                
+                // Calculate total revenue from completed bookings
+                const completedBookings = (Array.isArray(bookings) ? bookings : [])
+                    .filter((booking: Booking) => {
+                        const statusSlug = this.getStatusSlug(booking.status);
+                        return statusSlug === 'completed';
+                    });
+                
+                this.totalRevenue = completedBookings.reduce((sum: number, booking: Booking) => {
+                    return sum + (booking.price || 0);
+                }, 0);
+            },
+            error: (error) => {
+                console.error('Error loading total bookings:', error);
+                this.totalBookingsCount = 0;
+                this.totalRevenue = 0;
+            },
+        });
+
+        // Load total customers count
+        this.customerService.getCustomers({}).subscribe({
+            next: (response) => {
+                const customers = response.data || response || [];
+                this.totalCustomersCount = Array.isArray(customers) ? customers.length : 0;
+            },
+            error: (error) => {
+                console.error('Error loading customers:', error);
+                this.totalCustomersCount = 0;
+            },
+        });
+
+        // Load total staff count
+        this.staffService.getStaff({}).subscribe({
+            next: (response) => {
+                const staff = response.data || response || [];
+                // Filter only active staff
+                const activeStaff = (Array.isArray(staff) ? staff : [])
+                    .filter((member: any) => member.is_active !== false);
+                this.totalStaffCount = activeStaff.length;
+            },
+            error: (error) => {
+                console.error('Error loading staff:', error);
+                this.totalStaffCount = 0;
             },
         });
     }
@@ -278,5 +389,74 @@ export class DashboardComponent implements OnInit {
 
     getTrendColor(value: number): string {
         return value >= 0 ? 'text-green-600' : 'text-red-600';
+    }
+
+    // Helper methods for upcoming bookings display
+    getBookingTime(booking: Booking): string {
+        if (!booking.start_time) return '';
+        const startTime = DateTime.fromISO(booking.start_time);
+        const endTime = booking.end_time ? DateTime.fromISO(booking.end_time) : startTime.plus({ hours: 1 });
+        return `${startTime.toFormat('HH:mm')} - ${endTime.toFormat('HH:mm')}`;
+    }
+
+    getBookingDate(booking: Booking): string {
+        if (!booking.start_time) return '';
+        const startTime = DateTime.fromISO(booking.start_time);
+        const now = DateTime.now();
+        
+        if (startTime.hasSame(now, 'day')) {
+            return 'Hoje';
+        } else if (startTime.hasSame(now.plus({ days: 1 }), 'day')) {
+            return 'Amanhã';
+        } else {
+            return startTime.toFormat('dd MMM yyyy');
+        }
+    }
+
+    getCustomerName(booking: Booking): string {
+        if (booking.customer) {
+            return `${booking.customer.first_name || ''} ${booking.customer.last_name || ''}`.trim() || 'Cliente desconhecido';
+        }
+        return 'Cliente desconhecido';
+    }
+
+    getStaffName(booking: Booking): string {
+        if (booking.staff) {
+            if (booking.staff.user?.name) {
+                return booking.staff.user.name;
+            }
+            return `${booking.staff.first_name || ''} ${booking.staff.last_name || ''}`.trim() || 'Funcionário desconhecido';
+        }
+        return 'Funcionário desconhecido';
+    }
+
+    getStatusColorHex(status: any): string {
+        const statusSlug = this.getStatusSlug(status);
+        const colors: Record<string, string> = {
+            confirmed: '#10b981', // green
+            pending: '#f59e0b', // yellow
+            completed: '#6b7280', // gray
+            cancelled: '#ef4444', // red
+            no_show: '#9ca3af', // gray
+        };
+        return colors[statusSlug] || '#9ca3af';
+    }
+
+    getStatusSlug(status: any): string {
+        if (!status) return 'pending';
+        if (typeof status === 'string') return status;
+        return (status as any).slug || (status as any).name?.toLowerCase() || 'pending';
+    }
+
+    getStatusLabel(status: any): string {
+        const statusSlug = this.getStatusSlug(status);
+        const labels: Record<string, string> = {
+            confirmed: 'Confirmado',
+            pending: 'Pendente',
+            completed: 'Concluído',
+            cancelled: 'Cancelado',
+            no_show: 'Não Compareceu',
+        };
+        return labels[statusSlug] || statusSlug;
     }
 }

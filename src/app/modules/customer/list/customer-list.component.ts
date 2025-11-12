@@ -46,7 +46,6 @@ export class CustomerListComponent implements OnInit {
     'phone',
     'date_of_birth',
     'gender',
-    'total_bookings',
     'status',
     'actions'
   ];
